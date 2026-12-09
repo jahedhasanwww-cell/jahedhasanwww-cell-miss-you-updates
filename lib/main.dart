@@ -65,9 +65,9 @@ class _MissYouAppState extends State<MissYouApp> with WidgetsBindingObserver {
         final p = widget.controller.palette;
         SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
-          navigationBarColor: Colors.transparent,
+          systemNavigationBarColor: Colors.transparent,
           statusBarIconBrightness: p.isLight ? Brightness.dark : Brightness.light,
-          navigationBarIconBrightness: p.isLight ? Brightness.dark : Brightness.light,
+          systemNavigationBarIconBrightness: p.isLight ? Brightness.dark : Brightness.light,
         ));
         return MaterialApp(
           title: 'Miss You',
