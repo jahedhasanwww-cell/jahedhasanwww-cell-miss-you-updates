@@ -1,0 +1,4 @@
+আপনার Firebase Console থেকে ডাউনলোড করা google-services.json ফাইলটি
+এই android/app/ ফোল্ডারে রাখুন (লোকাল বিল্ডের জন্য)।
+GitHub Actions অটো-রিলিজের জন্য ফাইলটির Base64 কোড GitHub Secrets-এ
+GOOGLE_SERVICES_JSON_BASE64 নামে সেভ করুন।

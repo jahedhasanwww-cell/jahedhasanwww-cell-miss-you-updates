@@ -1,0 +1,11 @@
+-keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*,SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
+
+-keep class com.missyou.couplechat.** { *; }
+-keep class com.onesignal.** { *; }
+-dontwarn com.onesignal.**
+-keep class com.google.firebase.** { *; }
+-dontwarn com.google.firebase.**
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-keep class io.flutter.** { *; }

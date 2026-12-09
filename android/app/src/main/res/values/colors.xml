@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mature Charcoal / Slate / Deep Navy Dark Base -->
+    <color name="oled_black">#101218</color>
+    <color name="bg_dark_start">#101218</color>
+    <color name="bg_dark_mid">#141720</color>
+    <color name="bg_dark_end">#181C28</color>
+
+    <!-- Clean Light Mode Surfaces -->
+    <color name="bg_light_start">#F6F7FA</color>
+    <color name="bg_light_end">#EEF1F6</color>
+    <color name="surface_light">#FFFFFF</color>
+    <color name="text_light_primary">#161D2F</color>
+    <color name="text_light_secondary">#5A657A</color>
+    <color name="text_light_muted">#8893A8</color>
+
+    <!-- Subtle Frosted Glass Surfaces (Dark Mode) -->
+    <color name="glass_fill">#16FFFFFF</color>
+    <color name="glass_fill_strong">#22FFFFFF</color>
+    <color name="glass_stroke">#26FFFFFF</color>
+    <color name="glass_nav_bg">#F2161923</color>
+
+    <!-- Mature Muted Accents (Muted Rose, Dusty Mauve, Soft Indigo) -->
+    <color name="accent_primary">#C86D7E</color>
+    <color name="accent_secondary">#E49D7E</color>
+    <color name="accent_neon_purple">#9B7FA8</color>
+    <color name="accent_neon_cyan">#6C7CE0</color>
+    <color name="accent_soft">#28C86D7E</color>
+
+    <!-- Eye-Comfortable Typography -->
+    <color name="text_primary">#F4F5F8</color>
+    <color name="text_secondary">#B8BECA</color>
+    <color name="text_muted">#7E8799</color>
+
+    <!-- Calm Editorial Win / Loss States -->
+    <color name="win_me">#56A88B</color>
+    <color name="win_me_bg">#2856A88B</color>
+    <color name="win_partner">#CE7A8A</color>
+    <color name="win_partner_bg">#28CE7A8A</color>
+    <color name="win_tie">#CBA058</color>
+    <color name="win_tie_bg">#28CBA058</color>
+
+    <!-- Subtle Warm Champagne -->
+    <color name="gold_light">#E8D5B0</color>
+    <color name="gold_mid">#C49A52</color>
+
+    <!-- Status -->
+    <color name="status_online">#4FA686</color>
+    <color name="status_offline">#6E778A</color>
+    <color name="danger_red">#C95A62</color>
+</resources>

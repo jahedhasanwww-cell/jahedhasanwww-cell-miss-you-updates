@@ -1,0 +1,57 @@
+name: miss_you_app
+description: Miss You — প্রাইভেট কাপল অ্যাপ (Flutter Pro Edition with Background Updates & GitHub Actions)
+publish_to: 'none'
+version: 4.0.0+15
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  firebase_core: ^3.8.1
+  firebase_auth: ^5.3.4
+  firebase_database: ^11.2.0
+  firebase_crashlytics: ^4.2.0
+  google_sign_in: ^6.2.2
+
+  onesignal_flutter: ^5.2.9
+  cryptography: ^2.7.0
+
+  http: ^1.2.2
+  shared_preferences: ^2.3.4
+  package_info_plus: ^8.1.2
+  image_picker: ^1.1.2
+  local_auth: ^2.3.0
+  permission_handler: ^11.3.1
+  confetti: ^0.8.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/logo_7.png
+  fonts:
+    - family: MissYouFont
+      fonts:
+        - asset: assets/fonts/noto_bengali_regular.ttf
+          weight: 400
+        - asset: assets/fonts/noto_bengali_medium.ttf
+          weight: 500
+        - asset: assets/fonts/noto_bengali_semibold.ttf
+          weight: 600
+        - asset: assets/fonts/noto_bengali_bold.ttf
+          weight: 700
+    - family: LatoDisplay
+      fonts:
+        - asset: assets/fonts/lato_regular.ttf
+          weight: 400
+        - asset: assets/fonts/lato_medium.ttf
+          weight: 500
+        - asset: assets/fonts/lato_bold.ttf
+          weight: 700

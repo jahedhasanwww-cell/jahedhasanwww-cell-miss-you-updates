@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Miss You</string>
+    <!-- Firebase Console > Authentication > Sign-in method > Google > Web client ID -->
+    <string name="default_web_client_id_fallback"></string>
+    <string name="widget_description">হোম স্ক্রিনেই পার্টনারের নাম, আজকের স্কোর ও ২৪ ঘন্টার টাইমার দেখুন</string>
+</resources>

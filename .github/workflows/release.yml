@@ -1,0 +1,119 @@
+name: Build & Auto-Release Miss You APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag (e.g. v4.0.0)'
+        required: true
+        default: 'v4.0.0'
+      release_notes:
+        description: 'Release changelog (add #force for mandatory update)'
+        required: false
+        default: 'নতুন প্রফেশনাল Flutter ডিজাইন, অ্যানিমেটেড লোগো ও ব্যাকগ্রাউন্ড অটো-আপডেট!'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter (Pinned Stable 3.27.4)
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.4'
+          channel: 'stable'
+          cache: true
+
+      - name: Resolve Release Tag & Version
+        id: meta
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ github.event.inputs.release_tag }}"
+            NOTES="${{ github.event.inputs.release_notes }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            NOTES="Miss You ${GITHUB_REF_NAME} — নতুন আপডেট!"
+          fi
+          CLEAN_VER="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "clean_ver=${CLEAN_VER}" >> "$GITHUB_OUTPUT"
+          {
+            echo "notes<<EOF"
+            echo "${NOTES}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Decode google-services.json from GitHub Secret
+        shell: bash
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
+            echo "Decoded google-services.json from secret."
+          elif [ -f android/app/google-services.json ]; then
+            echo "Using existing android/app/google-services.json."
+          else
+            echo "::error::Missing google-services.json! Add GOOGLE_SERVICES_JSON_BASE64 in GitHub Repo Settings -> Secrets -> Actions."
+            exit 1
+          fi
+
+      - name: Setup Permanent Release Keystore (.jks) from GitHub Secrets
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > android/app/missyou-release.jks
+            cat <<EOF > android/key.properties
+          storePassword=${KEYSTORE_PASSWORD}
+          keyPassword=${KEY_PASSWORD}
+          keyAlias=${KEY_ALIAS}
+          storeFile=missyou-release.jks
+          EOF
+            echo "Permanent release keystore configured successfully."
+          else
+            echo "::warning::KEYSTORE secrets not set — building with fallback debug signing."
+          fi
+
+      - name: Install Flutter Dependencies
+        run: flutter pub get
+
+      - name: Build Signed Release APK
+        run: flutter build apk --release --build-name="${{ steps.meta.outputs.clean_ver }}"
+
+      - name: Prepare Release APK Artifact
+        shell: bash
+        run: |
+          mkdir -p release_assets
+          cp build/app/outputs/flutter-apk/app-release.apk "release_assets/MissYou-${{ steps.meta.outputs.tag }}.apk"
+          ls -lh release_assets/
+
+      - name: Publish GitHub Release Automatically
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "Miss You ${{ steps.meta.outputs.tag }}"
+          body: ${{ steps.meta.outputs.notes }}
+          files: release_assets/MissYou-${{ steps.meta.outputs.tag }}.apk
+          draft: false
+          prerelease: false
