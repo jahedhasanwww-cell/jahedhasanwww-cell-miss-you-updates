@@ -9,3 +9,5 @@
 -dontwarn okhttp3.**
 -dontwarn okio.**
 -keep class io.flutter.** { *; }
+-dontwarn com.google.android.play.core.**
+-dontwarn io.flutter.embedding.engine.deferredcomponents.**
