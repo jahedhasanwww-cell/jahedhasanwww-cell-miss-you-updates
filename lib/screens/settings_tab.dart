@@ -132,12 +132,14 @@ class _SettingsTabState extends State<SettingsTab> {
     }
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 108),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text('সেটিংস ও প্রোফাইল', style: TextStyle(color: p.textPrimary, fontSize: 22, fontWeight: FontWeight.w700)),
           const SizedBox(height: 14),
+
+          // 1. Profile Card
           ProCard(
             palette: p,
             child: Column(
@@ -212,76 +214,140 @@ class _SettingsTabState extends State<SettingsTab> {
               ],
             ),
           ),
+
           const SizedBox(height: 14),
+
+          // 2. Exclusive 3 Premium Themes Studio Card
           ProCard(
             palette: p,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _switchRow('ক্লিন লাইট মোড', 'সাদা ব্যাকগ্রাউন্ড, হালকা কার্ড ও ডিপ নেভি টেক্সট', ctrl.isLightMode, ctrl.setLightMode, p),
-                Divider(color: p.border, height: 22),
-                Text('অ্যাপের স্টাইল (৫টি স্টাইল)', style: TextStyle(color: p.textPrimary, fontSize: 14.5, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 10),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: ThemeEngine.styles.map((st) {
-                      final active = ctrl.styleId == st.id;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: GestureDetector(
-                          onTap: () => ctrl.setStyleId(st.id),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: active ? p.primary.withOpacity(0.18) : p.pillBg,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: active ? p.primary : p.border, width: active ? 1.5 : 1),
-                            ),
-                            child: Column(
-                              children: [
-                                Text(st.symbol, style: TextStyle(color: active ? p.primary : p.textSecondary, fontSize: 18)),
-                                const SizedBox(height: 4),
-                                Text(st.name, style: TextStyle(color: p.textPrimary, fontSize: 11.5, fontWeight: FontWeight.w700)),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ),
-                Divider(color: p.border, height: 24),
-                Text('থিমের কালার (১০টি সফট শেড)', style: TextStyle(color: p.textPrimary, fontSize: 14.5, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 14,
-                  runSpacing: 12,
-                  children: ThemeEngine.accents.map((acc) {
-                    final active = ctrl.accentId == acc.id;
-                    return GestureDetector(
-                      onTap: () => ctrl.setAccentId(acc.id),
+                Text('অ্যাপের থিম (৩টি প্রিমিয়াম থিম)', style: TextStyle(color: p.textPrimary, fontSize: 15.5, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 3),
+                Text('যেকোনো একটি বেছে নিন — পুরো অ্যাপের ব্যাকগ্রাউন্ড, বাটন ও চ্যাট বদলে যাবে', style: TextStyle(color: p.textMuted, fontSize: 11.5)),
+                const SizedBox(height: 14),
+                ...ThemeEngine.themes.map((t) {
+                  final active = ctrl.themeId == t.id;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: GestureDetector(
+                      onTap: () => ctrl.setThemeId(t.id),
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        width: 40,
-                        height: 40,
+                        duration: const Duration(milliseconds: 220),
+                        padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: acc.primary,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: active ? (p.isLight ? const Color(0xFF141B2D) : Colors.white) : Colors.transparent, width: 2.5),
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [t.bgTop, t.card],
+                          ),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: active ? t.primary : t.border,
+                            width: active ? 2.0 : 1.0,
+                          ),
+                          boxShadow: active
+                              ? [BoxShadow(color: t.primary.withOpacity(0.24), blurRadius: 14, offset: const Offset(0, 4))]
+                              : null,
                         ),
-                        child: active ? const Icon(Icons.check_rounded, color: Colors.white, size: 20) : null,
+                        child: Row(
+                          children: [
+                            // Mini 3D Orb Preview
+                            Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: RadialGradient(
+                                  center: const Alignment(-0.3, -0.35),
+                                  colors: [t.orbCenter, t.orbMid, t.orbEdge],
+                                ),
+                                border: Border.all(color: Colors.white.withOpacity(0.35), width: 1.2),
+                                boxShadow: [BoxShadow(color: t.orbGlow.withOpacity(0.45), blurRadius: 12)],
+                              ),
+                              child: const Icon(Icons.favorite_rounded, color: Colors.white, size: 22),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          t.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(color: t.textPrimary, fontSize: 15, fontWeight: FontWeight.w700),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: t.primary.withOpacity(0.18),
+                                          borderRadius: BorderRadius.circular(99),
+                                        ),
+                                        child: Text(
+                                          t.modeTag,
+                                          style: TextStyle(color: t.primary, fontSize: 9.5, fontWeight: FontWeight.w700),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    t.subtitle,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(color: t.textSecondary, fontSize: 11.5),
+                                  ),
+                                  const SizedBox(height: 7),
+                                  Row(
+                                    children: t.previewDots
+                                        .map((c) => Container(
+                                              width: 14,
+                                              height: 14,
+                                              margin: const EdgeInsets.only(right: 6),
+                                              decoration: BoxDecoration(
+                                                color: c,
+                                                shape: BoxShape.circle,
+                                                border: Border.all(color: Colors.white.withOpacity(0.4), width: 1),
+                                              ),
+                                            ))
+                                        .toList(),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              width: 26,
+                              height: 26,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: active ? t.primary : Colors.transparent,
+                                border: Border.all(color: active ? t.primary : t.border, width: 1.8),
+                              ),
+                              child: active ? const Icon(Icons.check_rounded, color: Colors.white, size: 16) : null,
+                            ),
+                          ],
+                        ),
                       ),
-                    );
-                  }).toList(),
-                ),
-                Divider(color: p.border, height: 24),
+                    ),
+                  );
+                }),
+                Divider(color: p.border, height: 18),
                 _switchRow('পার্টনারের সাথে থিম সিঙ্ক', 'আপনি থিম বদলালে পার্টনারের অ্যাপেও অটো বদলে যাবে', ctrl.themeSyncEnabled, ctrl.setThemeSyncEnabled, p),
               ],
             ),
           ),
+
           const SizedBox(height: 14),
+
+          // 3. Couple Room Code & Anniversary
           ProCard(
             palette: p,
             child: Column(
@@ -342,7 +408,10 @@ class _SettingsTabState extends State<SettingsTab> {
               ],
             ),
           ),
+
           const SizedBox(height: 14),
+
+          // 4. Security & Privacy
           ProCard(
             palette: p,
             child: Column(
@@ -363,7 +432,10 @@ class _SettingsTabState extends State<SettingsTab> {
               ],
             ),
           ),
+
           const SizedBox(height: 14),
+
+          // 5. Notifications & Haptics
           ProCard(
             palette: p,
             child: Column(
@@ -409,7 +481,10 @@ class _SettingsTabState extends State<SettingsTab> {
               ],
             ),
           ),
+
           const SizedBox(height: 14),
+
+          // 6. GitHub Background Auto-Update Card
           ProCard(
             palette: p,
             child: Column(
@@ -450,7 +525,10 @@ class _SettingsTabState extends State<SettingsTab> {
               ],
             ),
           ),
+
           const SizedBox(height: 14),
+
+          // 7. Legal & Account
           ProCard(
             palette: p,
             child: Column(

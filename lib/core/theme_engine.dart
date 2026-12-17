@@ -1,107 +1,221 @@
 import 'package:flutter/material.dart';
 
-class AccentPalette {
+class MissYouPalette {
   final int id;
   final String name;
+  final String subtitle;
+  final String modeTag;
+  final bool isLight;
+
+  final Color bgTop;
+  final Color bgBottom;
+  final Color bgAuraTop;
+  final Color bgAuraBottom;
+  final Color chatBg;
+
+  final Color card;
+  final Color cardElevated;
+  final Color border;
+  final Color pillBg;
+
+  final Color textPrimary;
+  final Color textSecondary;
+  final Color textMuted;
+
   final Color primary;
   final Color secondary;
   final String primaryHex;
 
-  const AccentPalette({
+  final Color winMe;
+  final Color winPartner;
+  final Color winTie;
+  final Color danger;
+
+  final Color myBubbleStart;
+  final Color myBubbleEnd;
+  final Color partnerBubble;
+  final Color navBarBg;
+  final double cardRadius;
+
+  // 3D Jewel-Glass Orb & 10-Segment Crystal Ring Colors
+  final Color orbCenter;
+  final Color orbMid;
+  final Color orbEdge;
+  final Color orbGlow;
+  final Color ringActiveStart;
+  final Color ringActiveEnd;
+  final Color ringTrack;
+  final List<Color> previewDots;
+
+  const MissYouPalette({
     required this.id,
     required this.name,
+    required this.subtitle,
+    required this.modeTag,
+    required this.isLight,
+    required this.bgTop,
+    required this.bgBottom,
+    required this.bgAuraTop,
+    required this.bgAuraBottom,
+    required this.chatBg,
+    required this.card,
+    required this.cardElevated,
+    required this.border,
+    required this.pillBg,
+    required this.textPrimary,
+    required this.textSecondary,
+    required this.textMuted,
     required this.primary,
     required this.secondary,
     required this.primaryHex,
+    required this.winMe,
+    required this.winPartner,
+    required this.winTie,
+    required this.danger,
+    required this.myBubbleStart,
+    required this.myBubbleEnd,
+    required this.partnerBubble,
+    required this.navBarBg,
+    required this.cardRadius,
+    required this.orbCenter,
+    required this.orbMid,
+    required this.orbEdge,
+    required this.orbGlow,
+    required this.ringActiveStart,
+    required this.ringActiveEnd,
+    required this.ringTrack,
+    required this.previewDots,
   });
-}
-
-class SurfaceStyle {
-  final int id;
-  final String name;
-  final String symbol;
-  final double radius;
-  final Color darkBgTop;
-  final Color darkBgBottom;
-  final Color darkCard;
-  final Color darkBorder;
-
-  const SurfaceStyle({
-    required this.id,
-    required this.name,
-    required this.symbol,
-    required this.radius,
-    required this.darkBgTop,
-    required this.darkBgBottom,
-    required this.darkCard,
-    required this.darkBorder,
-  });
-}
-
-class MissYouPalette {
-  final bool isLight;
-  final AccentPalette accent;
-  final SurfaceStyle style;
-
-  const MissYouPalette({
-    required this.isLight,
-    required this.accent,
-    required this.style,
-  });
-
-  Color get bgTop => isLight ? const Color(0xFFF6F8FC) : style.darkBgTop;
-  Color get bgBottom => isLight ? const Color(0xFFEDF1F7) : style.darkBgBottom;
-  Color get chatBg => isLight ? const Color(0xFFF2F4F9) : const Color(0xFF0A0D14);
-  Color get card => isLight ? Colors.white : style.darkCard;
-  Color get cardElevated => isLight ? const Color(0xFFF9FAFD) : Color.lerp(style.darkCard, Colors.white, 0.04)!;
-  Color get border => isLight ? const Color(0xFFE2E7F0) : style.darkBorder;
-  Color get pillBg => isLight ? const Color(0xFFEEF2F8) : Colors.white.withOpacity(0.07);
-
-  Color get textPrimary => isLight ? const Color(0xFF141B2D) : const Color(0xFFF4F6FA);
-  Color get textSecondary => isLight ? const Color(0xFF526078) : const Color(0xFFAAB4C6);
-  Color get textMuted => isLight ? const Color(0xFF8390A6) : const Color(0xFF748096);
-
-  Color get primary => accent.primary;
-  Color get secondary => accent.secondary;
-
-  Color get winMe => isLight ? const Color(0xFF288B6A) : const Color(0xFF4EC29A);
-  Color get winPartner => isLight ? const Color(0xFFB85469) : const Color(0xFFDF7E91);
-  Color get winTie => isLight ? const Color(0xFFB58636) : const Color(0xFFD9AE5F);
-  Color get danger => isLight ? const Color(0xFFC53C46) : const Color(0xFFEB757E);
-
-  Color get myBubbleStart => isLight ? primary : Color.lerp(primary, Colors.black, 0.16)!;
-  Color get myBubbleEnd => isLight ? Color.lerp(primary, secondary, 0.35)! : Color.lerp(primary, Colors.black, 0.05)!;
-  Color get partnerBubble => isLight ? Colors.white : const Color(0xFF1E2433);
-  Color get navBarBg => isLight ? Colors.white.withOpacity(0.96) : const Color(0xFF151924).withOpacity(0.95);
-  double get cardRadius => style.radius;
 }
 
 class ThemeEngine {
-  static const List<AccentPalette> accents = [
-    AccentPalette(id: 0, name: 'মিউটেড রোজ', primary: Color(0xFFD06A7E), secondary: Color(0xFFE69D7F), primaryHex: '#D06A7E'),
-    AccentPalette(id: 1, name: 'ডাস্টি মভ', primary: Color(0xFF9C7FAE), secondary: Color(0xFFC0A9CF), primaryHex: '#9C7FAE'),
-    AccentPalette(id: 2, name: 'সফট ইন্ডিগো', primary: Color(0xFF6374DF), secondary: Color(0xFF8E9CEA), primaryHex: '#6374DF'),
-    AccentPalette(id: 3, name: 'স্লেট ব্লু', primary: Color(0xFF4E82B4), secondary: Color(0xFF7DA9D1), primaryHex: '#4E82B4'),
-    AccentPalette(id: 4, name: 'সেজ এমেরাল্ড', primary: Color(0xFF43987C), secondary: Color(0xFF72BAA2), primaryHex: '#43987C'),
-    AccentPalette(id: 5, name: 'ওয়ার্ম টেরাকোটা', primary: Color(0xFFC97E62), secondary: Color(0xFFE2A289), primaryHex: '#C97E62'),
-    AccentPalette(id: 6, name: 'সফট অ্যাম্বার', primary: Color(0xFFC79B4B), secondary: Color(0xFFDFBB77), primaryHex: '#C79B4B'),
-    AccentPalette(id: 7, name: 'ডাস্টি কোরাল', primary: Color(0xFFD17873), secondary: Color(0xFFE6A29E), primaryHex: '#D17873'),
-    AccentPalette(id: 8, name: 'মিস্ট টিল', primary: Color(0xFF4995A6), secondary: Color(0xFF7AB9C7), primaryHex: '#4995A6'),
-    AccentPalette(id: 9, name: 'কুল ল্যাভেন্ডার', primary: Color(0xFF7E78C7), secondary: Color(0xFFA7A2DF), primaryHex: '#7E78C7'),
+  static const List<MissYouPalette> themes = [
+    // Theme 0: Aurora Glass (Deep Cosmic Navy + Logo #7 Pink-Purple-Blue Glow)
+    MissYouPalette(
+      id: 0,
+      name: 'অরোরা গ্লাস',
+      subtitle: 'ডিপ কসমিক নেভি ও ৭ নম্বর লোগোর পিংক-পার্পল-ব্লু আভা',
+      modeTag: 'ডার্ক গ্লাস',
+      isLight: false,
+      bgTop: Color(0xFF090D1A),
+      bgBottom: Color(0xFF10162B),
+      bgAuraTop: Color(0xFFEC4899),
+      bgAuraBottom: Color(0xFF6366F1),
+      chatBg: Color(0xFF080B16),
+      card: Color(0xFF131A2E),
+      cardElevated: Color(0xFF1B233D),
+      border: Color(0xFF2B3558),
+      pillBg: Color(0x14FFFFFF),
+      textPrimary: Color(0xFFF5F7FF),
+      textSecondary: Color(0xFFB3BDD9),
+      textMuted: Color(0xFF7B87A8),
+      primary: Color(0xFFEC4899),
+      secondary: Color(0xFF8B5CF6),
+      primaryHex: '#EC4899',
+      winMe: Color(0xFF34D399),
+      winPartner: Color(0xFFF472B6),
+      winTie: Color(0xFFFBBF24),
+      danger: Color(0xFFFB7185),
+      myBubbleStart: Color(0xFFD9468F),
+      myBubbleEnd: Color(0xFF7C3AED),
+      partnerBubble: Color(0xFF1A223A),
+      navBarBg: Color(0xF212182C),
+      cardRadius: 22,
+      orbCenter: Color(0xFFF9A8D4),
+      orbMid: Color(0xFFEC4899),
+      orbEdge: Color(0xFF6D28D9),
+      orbGlow: Color(0xFFEC4899),
+      ringActiveStart: Color(0xFFF472B6),
+      ringActiveEnd: Color(0xFF38BDF8),
+      ringTrack: Color(0x28FFFFFF),
+      previewDots: [Color(0xFFEC4899), Color(0xFF8B5CF6), Color(0xFF38BDF8)],
+    ),
+
+    // Theme 1: Velvet Rose Gold (Charcoal Obsidian + Luxury Rose Gold & Champagne)
+    MissYouPalette(
+      id: 1,
+      name: 'ভেলভেট রোজ গোল্ড',
+      subtitle: 'গাঢ় অবসিডিয়ান চারকোল ও লাক্সারি রোজ গোল্ড ফিনিশ',
+      modeTag: 'লাক্সারি ডার্ক',
+      isLight: false,
+      bgTop: Color(0xFF0E0C10),
+      bgBottom: Color(0xFF18131B),
+      bgAuraTop: Color(0xFFD89A8A),
+      bgAuraBottom: Color(0xFFB87B6C),
+      chatBg: Color(0xFF0C0A0E),
+      card: Color(0xFF19151D),
+      cardElevated: Color(0xFF231D28),
+      border: Color(0xFF3B2E36),
+      pillBg: Color(0x14F5D5C6),
+      textPrimary: Color(0xFFFAF5F2),
+      textSecondary: Color(0xFFCBB9B3),
+      textMuted: Color(0xFF8F7D78),
+      primary: Color(0xFFD89A8A),
+      secondary: Color(0xFFE8C3A8),
+      primaryHex: '#D89A8A',
+      winMe: Color(0xFF56C596),
+      winPartner: Color(0xFFE39B8F),
+      winTie: Color(0xFFE5BD77),
+      danger: Color(0xFFE6787E),
+      myBubbleStart: Color(0xFFB86D63),
+      myBubbleEnd: Color(0xFF8F4E56),
+      partnerBubble: Color(0xFF221C26),
+      navBarBg: Color(0xF217121B),
+      cardRadius: 20,
+      orbCenter: Color(0xFFF5D8C6),
+      orbMid: Color(0xFFD58C7D),
+      orbEdge: Color(0xFF7D3E48),
+      orbGlow: Color(0xFFD89A8A),
+      ringActiveStart: Color(0xFFF1C7AE),
+      ringActiveEnd: Color(0xFFD48176),
+      ringTrack: Color(0x28F5D8C6),
+      previewDots: [Color(0xFFD89A8A), Color(0xFFE8C3A8), Color(0xFF8F4E56)],
+    ),
+
+    // Theme 2: Pearl Blossom (Soft Ivory Pearl + Deep Berry Rose — Premium Light)
+    MissYouPalette(
+      id: 2,
+      name: 'পার্ল ব্লসম',
+      subtitle: 'নরম আইভরি-পার্ল সাদা ও ডিপ বেরি-রোজ ডে-লাইট থিম',
+      modeTag: 'প্রিমিয়াম লাইট',
+      isLight: true,
+      bgTop: Color(0xFFF9F7FB),
+      bgBottom: Color(0xFFF0EAF5),
+      bgAuraTop: Color(0xFFE879A6),
+      bgAuraBottom: Color(0xFFA78BFA),
+      chatBg: Color(0xFFF4EFF8),
+      card: Color(0xFFFFFFFF),
+      cardElevated: Color(0xFFFCF9FE),
+      border: Color(0xFFE6DDEB),
+      pillBg: Color(0xFFF2ECF7),
+      textPrimary: Color(0xFF1A1526),
+      textSecondary: Color(0xFF5A516B),
+      textMuted: Color(0xFF8A809C),
+      primary: Color(0xFFB83B6A),
+      secondary: Color(0xFFE06D92),
+      primaryHex: '#B83B6A',
+      winMe: Color(0xFF1E8764),
+      winPartner: Color(0xFFC23B6B),
+      winTie: Color(0xFFB5822B),
+      danger: Color(0xFFC5394A),
+      myBubbleStart: Color(0xFFC74375),
+      myBubbleEnd: Color(0xFF9F2F68),
+      partnerBubble: Color(0xFFFFFFFF),
+      navBarBg: Color(0xF5FFFFFF),
+      cardRadius: 22,
+      orbCenter: Color(0xFFF9A8C6),
+      orbMid: Color(0xFFD14479),
+      orbEdge: Color(0xFF881D4F),
+      orbGlow: Color(0xFFD14479),
+      ringActiveStart: Color(0xFFE86091),
+      ringActiveEnd: Color(0xFF9F2F68),
+      ringTrack: Color(0x26881D4F),
+      previewDots: [Color(0xFFB83B6A), Color(0xFFE06D92), Color(0xFFF9F7FB)],
+    ),
   ];
 
-  static const List<SurfaceStyle> styles = [
-    SurfaceStyle(id: 0, name: 'মডার্ন গ্লাস', symbol: '◐', radius: 22, darkBgTop: Color(0xFF0E1118), darkBgBottom: Color(0xFF151A26), darkCard: Color(0xFF171C28), darkBorder: Color(0xFF283044)),
-    SurfaceStyle(id: 1, name: 'অবসিডিয়ান প্রো', symbol: '▣', radius: 18, darkBgTop: Color(0xFF0C0E13), darkBgBottom: Color(0xFF12151D), darkCard: Color(0xFF151822), darkBorder: Color(0xFF242938)),
-    SurfaceStyle(id: 2, name: 'ডিপ স্লেট', symbol: '◎', radius: 20, darkBgTop: Color(0xFF0F172A), darkBgBottom: Color(0xFF131D34), darkCard: Color(0xFF1C263B), darkBorder: Color(0xFF303E59)),
-    SurfaceStyle(id: 3, name: 'শ্যাম্পেইন', symbol: '◇', radius: 20, darkBgTop: Color(0xFF121115), darkBgBottom: Color(0xFF1A181E), darkCard: Color(0xFF1B1921), darkBorder: Color(0xFF3A3429)),
-    SurfaceStyle(id: 4, name: 'মিনিমাল ফ্ল্যাট', symbol: '▢', radius: 16, darkBgTop: Color(0xFF101319), darkBgBottom: Color(0xFF101319), darkCard: Color(0xFF181C24), darkBorder: Color(0xFF232936)),
-  ];
-
-  static MissYouPalette buildPalette({required int accentId, required int styleId, required bool isLight}) {
-    final accent = accents[accentId.clamp(0, accents.length - 1)];
-    final style = styles[styleId.clamp(0, styles.length - 1)];
-    return MissYouPalette(isLight: isLight, accent: accent, style: style);
+  static MissYouPalette getTheme(int themeId) {
+    return themes[themeId.clamp(0, themes.length - 1)];
   }
 
   static ThemeData buildMaterialTheme(MissYouPalette p) {

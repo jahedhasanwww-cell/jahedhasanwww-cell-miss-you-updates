@@ -24,9 +24,8 @@ class MissYouController extends ChangeNotifier {
   late final DatabaseReference _db;
   final LocalAuthentication _localAuth = LocalAuthentication();
 
-  int accentId = 0;
-  int styleId = 0;
-  bool isLightMode = false;
+  // 3 Exclusive Themes (0: Aurora Glass, 1: Velvet Rose Gold, 2: Pearl Blossom)
+  int themeId = 0;
   int chatWallpaperId = 0;
   bool themeSyncEnabled = true;
   bool biometricLockEnabled = false;
@@ -34,19 +33,23 @@ class MissYouController extends ChangeNotifier {
   bool notifPhotoEnabled = true;
   bool vibrationEnabled = true;
 
+  // Connectivity & Navigation
+  bool isConnected = true;
   int currentTab = 0;
   bool isLocked = false;
   bool _suppressNextLock = false;
   int _lastBackgroundedMs = 0;
 
-  String appVersionName = '4.0.0';
-  int appVersionCode = 15;
+  // Version & Background Update State
+  String appVersionName = '4.1.0';
+  int appVersionCode = 16;
   AppUpdateInfo? availableUpdate;
   DownloadStatusInfo downloadStatus = const DownloadStatusInfo();
   bool isCheckingUpdate = false;
   bool updateDialogVisible = false;
   String? _dismissedUpdateVersion;
 
+  // User & Room Identity
   String myUid = '';
   String myName = 'আপনি';
   String myEmail = '';
@@ -69,6 +72,7 @@ class MissYouController extends ChangeNotifier {
   int partnerLastSeen = 0;
   bool partnerTyping = false;
 
+  // Live Score, Timers & Stats
   ClockSnapshot clock = BanglaUtils.computeClockSnapshot();
   int totalMissCount = 0;
   String lastMissStatus = 'এখনো কোনো মিস ইউ পাঠানো হয়নি';
@@ -76,6 +80,7 @@ class MissYouController extends ChangeNotifier {
   Map<String, int> localHourlyCache = {};
   bool yesterdayBannerDismissed = false;
 
+  // Chat State
   int chatPageLimit = 100;
   List<ChatMessage> allMessages = [];
   String chatSearchQuery = '';
@@ -84,10 +89,12 @@ class MissYouController extends ChangeNotifier {
   String? playingVoiceMsgId;
   int myGiftsSentCount = 0;
 
+  // Virtual Gift Queue
   final List<PendingGiftEvent> _giftQueue = [];
   final Set<String> _processedGiftIds = {};
   PendingGiftEvent? activeGiftCelebration;
 
+  // Timers & Streams
   Timer? _clockTimer;
   Timer? _updatePollTimer;
   Timer? _downloadPollTimer;
@@ -96,6 +103,7 @@ class MissYouController extends ChangeNotifier {
   int _pendingMissBatch = 0;
   int _lastAppliedRemoteThemeAt = 0;
 
+  StreamSubscription<DatabaseEvent>? _connectedSub;
   StreamSubscription<DatabaseEvent>? _serverOffsetSub;
   StreamSubscription<DatabaseEvent>? _userSub;
   StreamSubscription<DatabaseEvent>? _membersSub;
@@ -110,11 +118,7 @@ class MissYouController extends ChangeNotifier {
   void Function(String message)? onToast;
   VoidCallback? onTriggerConfetti;
 
-  MissYouPalette get palette => ThemeEngine.buildPalette(
-        accentId: accentId,
-        styleId: styleId,
-        isLight: isLightMode,
-      );
+  MissYouPalette get palette => ThemeEngine.getTheme(themeId);
 
   bool get isLoggedIn => _auth.currentUser != null;
 
@@ -153,28 +157,99 @@ class MissYouController extends ChangeNotifier {
     _rtdb = FirebaseDatabase.instanceFor(app: Firebase.app(), databaseURL: AppConfig.firebaseDbUrl);
     try {
       _rtdb.setPersistenceEnabled(true);
+      _rtdb.setPersistenceCacheSizeBytes(15 * 1024 * 1024);
     } catch (_) {}
     _db = _rtdb.ref();
   }
 
-  Future<void> initialize() async {
-    await _loadLocalPreferences();
-    final ver = await UpdateService.getAppVersion();
-    appVersionName = ver.versionName;
-    appVersionCode = ver.versionCode;
+  /// PHASE 1 (Instant, 100% Offline-Safe): Reads only local SharedPreferences & cached Firebase user.
+  Future<void> loadFastLocalState() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      themeId = (prefs.getInt('v41_theme_id') ?? 0).clamp(0, ThemeEngine.themes.length - 1);
+      chatWallpaperId = (prefs.getInt('chat_wallpaper_id') ?? 0).clamp(0, 3);
+      themeSyncEnabled = prefs.getBool('theme_sync') ?? true;
+      biometricLockEnabled = prefs.getBool('biometric_lock') ?? false;
+      screenshotBlockEnabled = prefs.getBool('screenshot_block') ?? true;
+      notifPhotoEnabled = prefs.getBool('notif_photo') ?? true;
+      vibrationEnabled = prefs.getBool('vibration_enabled') ?? true;
+      yesterdayBannerDismissed = prefs.getString('dismissed_winner_date') == BanglaUtils.yesterdayKey();
+      if (biometricLockEnabled && isLoggedIn) isLocked = true;
 
+      // Restore cached session immediately so offline cold-start shows full UI right away!
+      final user = _auth.currentUser;
+      if (user != null) {
+        myUid = user.uid;
+        myEmail = user.email ?? (prefs.getString('cached_my_email') ?? '');
+        final cachedName = prefs.getString('cached_my_name') ?? '';
+        myName = cachedName.isNotEmpty
+            ? cachedName
+            : ((user.displayName?.trim().isNotEmpty == true)
+                ? user.displayName!.trim()
+                : (myEmail.contains('@') ? myEmail.split('@').first : 'আপনি'));
+
+        currentRoomId = prefs.getString('cached_room_id') ?? '';
+        currentRoomCode = prefs.getString('cached_room_code') ?? '';
+        partnerUid = prefs.getString('cached_partner_uid') ?? '';
+        final cachedPName = prefs.getString('cached_partner_name') ?? '';
+        if (cachedPName.isNotEmpty) partnerName = cachedPName;
+        partnerMood = prefs.getString('cached_partner_mood') ?? '';
+        myMood = prefs.getString('cached_my_mood') ?? '';
+        anniversaryDateKey = prefs.getString('cached_anniversary') ?? '';
+        totalMissCount = prefs.getInt('cached_total_miss') ?? 0;
+        final cachedLast = prefs.getString('cached_last_miss') ?? '';
+        if (cachedLast.isNotEmpty) lastMissStatus = cachedLast;
+
+        final cachedToday = prefs.getString('cached_today_key') ?? '';
+        if (cachedToday == clock.todayKey) {
+          final myT = prefs.getInt('cached_today_my') ?? 0;
+          final pT = prefs.getInt('cached_today_partner') ?? 0;
+          if (myT > 0 || pT > 0) {
+            dailyStatsMap[cachedToday] = DailyStat(
+              dateKey: cachedToday,
+              myCount: myT,
+              partnerCount: pT,
+            );
+          }
+        }
+      }
+    } catch (_) {}
+
+    try {
+      final ver = await UpdateService.getAppVersion();
+      appVersionName = ver.versionName;
+      appVersionCode = ver.versionCode;
+    } catch (_) {}
+    notifyListeners();
+  }
+
+  /// PHASE 2 (Non-blocking Background Services): Runs AFTER runApp() so offline NEVER freezes boot!
+  Future<void> startBackgroundServices() async {
     NativeBridge.setVoicePlaybackListener((playingId) {
       playingVoiceMsgId = playingId;
       notifyListeners();
     });
 
-    await NativeBridge.setScreenshotBlock(screenshotBlockEnabled);
-    await refreshDownloadStatus();
+    unawaited(NativeBridge.setScreenshotBlock(screenshotBlockEnabled));
+    unawaited(refreshDownloadStatus());
 
     _clockTimer?.cancel();
     _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       clock = BanglaUtils.computeClockSnapshot();
       notifyListeners();
+    });
+
+    // Track online/offline connection smoothly
+    _connectedSub?.cancel();
+    _connectedSub = _db.child('.info/connected').onValue.listen((event) {
+      final conn = event.snapshot.value == true;
+      if (isConnected != conn) {
+        isConnected = conn;
+        if (conn && isLoggedIn) {
+          setPresence(true);
+        }
+        notifyListeners();
+      }
     });
 
     _serverOffsetSub?.cancel();
@@ -187,27 +262,11 @@ class MissYouController extends ChangeNotifier {
       }
     });
 
-    _startUpdateWatcher();
-
     if (_auth.currentUser != null) {
       await attachAuthenticatedSession();
     }
-    notifyListeners();
-  }
 
-  Future<void> _loadLocalPreferences() async {
-    final prefs = await SharedPreferences.getInstance();
-    accentId = (prefs.getInt('theme_id') ?? 0).clamp(0, ThemeEngine.accents.length - 1);
-    styleId = (prefs.getInt('style_id') ?? 0).clamp(0, ThemeEngine.styles.length - 1);
-    isLightMode = prefs.getBool('clean_light_mode') ?? false;
-    chatWallpaperId = (prefs.getInt('chat_wallpaper_id') ?? 0).clamp(0, 3);
-    themeSyncEnabled = prefs.getBool('theme_sync') ?? true;
-    biometricLockEnabled = prefs.getBool('biometric_lock') ?? false;
-    screenshotBlockEnabled = prefs.getBool('screenshot_block') ?? true;
-    notifPhotoEnabled = prefs.getBool('notif_photo') ?? true;
-    vibrationEnabled = prefs.getBool('vibration_enabled') ?? true;
-    yesterdayBannerDismissed = prefs.getString('dismissed_winner_date') == BanglaUtils.yesterdayKey();
-    if (biometricLockEnabled) isLocked = true;
+    _startUpdateWatcher();
   }
 
   Future<void> attachAuthenticatedSession() async {
@@ -215,33 +274,45 @@ class MissYouController extends ChangeNotifier {
     if (user == null) return;
 
     myUid = user.uid;
-    myEmail = user.email ?? '';
-    myName = (user.displayName?.trim().isNotEmpty == true)
-        ? user.displayName!.trim()
-        : (myEmail.contains('@') ? myEmail.split('@').first : 'আপনি');
+    myEmail = user.email ?? myEmail;
+    if (myName == 'আপনি' || myName.isEmpty) {
+      myName = (user.displayName?.trim().isNotEmpty == true)
+          ? user.displayName!.trim()
+          : (myEmail.contains('@') ? myEmail.split('@').first : 'আপনি');
+    }
 
     try {
       FirebaseCrashlytics.instance.setUserIdentifier(myUid);
     } catch (_) {}
 
-    try {
-      await OneSignal.login(myUid);
-      await OneSignal.Notifications.requestPermission(true);
-    } catch (_) {}
+    // Fire-and-forget OneSignal setup so offline NEVER blocks!
+    unawaited(_initOneSignalSafely(myUid));
 
-    _syncMyOneSignalSubId();
+    // Immediately attach cached room listeners so Firebase local persistence serves chats/history offline!
+    if (currentRoomId.isNotEmpty) {
+      _attachRoomListeners(currentRoomId);
+    }
+
     _listenMyUserProfile();
-    await setPresence(true);
+    setPresence(true);
     notifyListeners();
+  }
+
+  Future<void> _initOneSignalSafely(String uid) async {
+    try {
+      await OneSignal.login(uid).timeout(const Duration(seconds: 6));
+      await OneSignal.Notifications.requestPermission(true).timeout(const Duration(seconds: 6));
+      _syncMyOneSignalSubId();
+    } catch (_) {}
   }
 
   void _syncMyOneSignalSubId() {
     try {
       final subId = OneSignal.User.pushSubscription.id;
       if (subId != null && subId.isNotEmpty && myUid.isNotEmpty) {
-        _db.child('users/$myUid/oneSignalSubId').set(subId);
+        _db.child('users/$myUid/oneSignalSubId').set(subId).catchError((_) {});
         if (currentRoomId.isNotEmpty) {
-          _db.child('rooms/$currentRoomId/members/$myUid/oneSignalSubId').set(subId);
+          _db.child('rooms/$currentRoomId/members/$myUid/oneSignalSubId').set(subId).catchError((_) {});
         }
       }
     } catch (_) {}
@@ -252,12 +323,14 @@ class MissYouController extends ChangeNotifier {
     _userSub = _db.child('users/$myUid').onValue.listen((event) {
       final data = _asMap(event.snapshot.value);
       if (data.isEmpty) {
-        _db.child('users/$myUid').update({
-          'name': myName,
-          'email': myEmail,
-          'online': true,
-          'lastSeen': BanglaUtils.nowServerMillis(),
-        });
+        if (isConnected) {
+          _db.child('users/$myUid').update({
+            'name': myName,
+            'email': myEmail,
+            'online': true,
+            'lastSeen': BanglaUtils.nowServerMillis(),
+          }).catchError((_) {});
+        }
         return;
       }
 
@@ -275,6 +348,7 @@ class MissYouController extends ChangeNotifier {
         _attachRoomListeners(roomId);
       }
 
+      _persistSessionCache();
       _saveNativeReplyContext();
       notifyListeners();
     });
@@ -292,13 +366,14 @@ class MissYouController extends ChangeNotifier {
       final existing = (snap.value as String?)?.trim().toUpperCase() ?? '';
       if (existing.length == 6) {
         currentRoomCode = existing;
-        _db.child('roomCodes/$existing').set(roomId);
+        _db.child('roomCodes/$existing').set(roomId).catchError((_) {});
       } else {
         final code = roomId.length == 6 ? roomId.toUpperCase() : _generateRoomCode();
         currentRoomCode = code;
-        roomRef.child('code').set(code);
-        _db.child('roomCodes/$code').set(roomId);
+        roomRef.child('code').set(code).catchError((_) {});
+        _db.child('roomCodes/$code').set(roomId).catchError((_) {});
       }
+      _persistSessionCache();
       notifyListeners();
     }).catchError((_) {});
 
@@ -324,6 +399,7 @@ class MissYouController extends ChangeNotifier {
           partnerLastSeen = (m['lastSeen'] as num?)?.toInt() ?? 0;
         }
       }
+      _persistSessionCache();
       _saveNativeReplyContext();
       _refreshHomeWidget();
       notifyListeners();
@@ -331,6 +407,7 @@ class MissYouController extends ChangeNotifier {
 
     _annivSub = roomRef.child('anniversaryDate').onValue.listen((event) {
       anniversaryDateKey = (event.snapshot.value as String?) ?? '';
+      _persistSessionCache();
       notifyListeners();
     });
 
@@ -349,7 +426,7 @@ class MissYouController extends ChangeNotifier {
 
     _missStatsSub = roomRef.child('missStats').onValue.listen((event) {
       final ms = _asMap(event.snapshot.value);
-      totalMissCount = (ms['totalCount'] as num?)?.toInt() ?? 0;
+      totalMissCount = (ms['totalCount'] as num?)?.toInt() ?? totalMissCount;
       final latest = _asMap(ms['latest']);
       final byUid = (latest['byUid'] as String?) ?? '';
       final byName = (latest['byName'] as String?) ?? partnerName;
@@ -358,6 +435,7 @@ class MissYouController extends ChangeNotifier {
         final who = byUid == myUid ? 'তুমি মিস করেছো' : '$byName তোমাকে মিস করেছে';
         lastMissStatus = 'সর্বশেষ $who • ${BanglaUtils.formatTimeBangla(ts)}';
       }
+      _persistSessionCache();
       notifyListeners();
     });
 
@@ -412,10 +490,12 @@ class MissYouController extends ChangeNotifier {
       }
 
       dailyStatsMap = parsed;
+      _persistSessionCache();
       _refreshHomeWidget();
       notifyListeners();
     });
 
+    // Partner sync for the 3 exclusive v4.1 themes
     _themePrefSub = roomRef.child('themePreference').onValue.listen((event) async {
       if (!themeSyncEnabled) return;
       final tp = _asMap(event.snapshot.value);
@@ -423,19 +503,16 @@ class MissYouController extends ChangeNotifier {
       final updatedAt = (tp['updatedAt'] as num?)?.toInt() ?? 0;
       if (updatedBy.isEmpty || updatedBy == myUid || updatedAt <= _lastAppliedRemoteThemeAt) return;
       _lastAppliedRemoteThemeAt = updatedAt;
+
+      final isV41 = tp['v41'] == true;
       final rTheme = (tp['themeId'] as num?)?.toInt();
-      final rStyle = (tp['styleId'] as num?)?.toInt();
-      final prefs = await SharedPreferences.getInstance();
-      if (rTheme != null) {
-        accentId = rTheme.clamp(0, ThemeEngine.accents.length - 1);
-        await prefs.setInt('theme_id', accentId);
+      if (rTheme != null && (isV41 || (rTheme >= 0 && rTheme < ThemeEngine.themes.length))) {
+        themeId = rTheme.clamp(0, ThemeEngine.themes.length - 1);
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setInt('v41_theme_id', themeId);
+        _saveNativeReplyContext();
+        notifyListeners();
       }
-      if (rStyle != null) {
-        styleId = rStyle.clamp(0, ThemeEngine.styles.length - 1);
-        await prefs.setInt('style_id', styleId);
-      }
-      _saveNativeReplyContext();
-      notifyListeners();
     });
 
     _giftsSub = roomRef.child('gifts').limitToLast(25).onValue.listen((event) {
@@ -595,9 +672,11 @@ class MissYouController extends ChangeNotifier {
       partnerHourlyCounts: existing?.partnerHourlyCounts ?? {},
     );
     lastMissStatus = 'সর্বশেষ তুমি মিস করেছো • ${BanglaUtils.formatTimeBangla(now)}';
+    _persistSessionCache();
     notifyListeners();
 
-    await _db.child('rooms/$currentRoomId').update({
+    // Queued offline automatically by Firebase RTDB persistence; never blocks UI!
+    _db.child('rooms/$currentRoomId').update({
       'missStats/totalCount': ServerValue.increment(1),
       'missStats/latest/byUid': myUid,
       'missStats/latest/byName': myName,
@@ -605,7 +684,7 @@ class MissYouController extends ChangeNotifier {
       'dailyMiss/$today/$myUid': ServerValue.increment(1),
       'dailyMiss/$today/hours/$hour/$myUid': ServerValue.increment(1),
       'dailyMiss/$today/lastUpdated': now,
-    });
+    }).catchError((_) {});
 
     _scheduleSmartMissPush();
     _refreshHomeWidget();
@@ -631,7 +710,7 @@ class MissYouController extends ChangeNotifier {
         type: 'miss',
         targetSubId: partnerOneSignalSubId,
         senderPhotoUrl: _myNotificationPhotoUrl(),
-        accentHex: palette.accent.primaryHex,
+        accentHex: palette.primaryHex,
       );
     });
   }
@@ -646,7 +725,7 @@ class MissYouController extends ChangeNotifier {
     String targetRoomId = code;
     if (!createNew) {
       try {
-        final snap = await _db.child('roomCodes/$code').get();
+        final snap = await _db.child('roomCodes/$code').get().timeout(const Duration(seconds: 6));
         final mapped = (snap.value as String?)?.trim() ?? '';
         if (mapped.isNotEmpty) targetRoomId = mapped;
       } catch (_) {}
@@ -664,18 +743,20 @@ class MissYouController extends ChangeNotifier {
     if (myPhotoBase64.isNotEmpty) updates['rooms/$targetRoomId/members/$myUid/photoBase64'] = myPhotoBase64;
     if (myPhotoUrl.isNotEmpty) updates['rooms/$targetRoomId/members/$myUid/photoUrl'] = myPhotoUrl;
 
-    await _db.update(updates);
+    unawaited(_db.update(updates).catchError((_) {}));
     currentRoomCode = code;
     _attachRoomListeners(targetRoomId);
+    _persistSessionCache();
     onToast?.call('কাপল রুম কানেক্ট হয়েছে: $code');
     notifyListeners();
   }
 
   Future<void> setMood(String mood) async {
     myMood = mood;
+    _persistSessionCache();
     notifyListeners();
     if (currentRoomId.isNotEmpty) {
-      await _db.child('rooms/$currentRoomId/members/$myUid/mood').set(mood);
+      _db.child('rooms/$currentRoomId/members/$myUid/mood').set(mood).catchError((_) {});
     }
     _haptic(strong: false);
   }
@@ -684,7 +765,8 @@ class MissYouController extends ChangeNotifier {
     if (currentRoomId.isEmpty) return;
     final key = BanglaUtils.dateKeyFromDate(date);
     anniversaryDateKey = key;
-    await _db.child('rooms/$currentRoomId/anniversaryDate').set(key);
+    _persistSessionCache();
+    _db.child('rooms/$currentRoomId/anniversaryDate').set(key).catchError((_) {});
     onToast?.call('বিশেষ দিন সেভ হয়েছে: ${BanglaUtils.formatDateKeyBangla(key)}');
     notifyListeners();
   }
@@ -698,11 +780,11 @@ class MissYouController extends ChangeNotifier {
 
   void setTyping(bool isTyping) {
     if (currentRoomId.isEmpty || myUid.isEmpty) return;
-    _db.child('rooms/$currentRoomId/typing/$myUid').set(isTyping);
+    _db.child('rooms/$currentRoomId/typing/$myUid').set(isTyping).catchError((_) {});
     _typingTimeoutTimer?.cancel();
     if (isTyping) {
       _typingTimeoutTimer = Timer(const Duration(seconds: 3), () {
-        _db.child('rooms/$currentRoomId/typing/$myUid').set(false);
+        _db.child('rooms/$currentRoomId/typing/$myUid').set(false).catchError((_) {});
       });
     }
   }
@@ -745,7 +827,7 @@ class MissYouController extends ChangeNotifier {
       replyingTo = null;
     }
 
-    await msgRef.set(payload);
+    unawaited(msgRef.set(payload).catchError((_) {}));
     setTyping(false);
     _haptic(strong: false);
     notifyListeners();
@@ -753,13 +835,13 @@ class MissYouController extends ChangeNotifier {
     String? bigPicUrl;
     if (imageBase64.isNotEmpty) {
       final mediaId = '${myUid}_${now}_${Random().nextInt(9999)}';
-      await _db.child('notifMedia/$mediaId').set({'data': imageBase64, 'createdAt': now});
+      unawaited(_db.child('notifMedia/$mediaId').set({'data': imageBase64, 'createdAt': now}).catchError((_) {}));
       bigPicUrl = AppConfig.mediaUrlFor(mediaId);
     }
 
     if (partnerUid.isNotEmpty) {
       final preview = text.trim().isNotEmpty ? text.trim() : (type == 'image' ? 'একটি ছবি পাঠিয়েছে' : 'নতুন মেসেজ');
-      await PushService.sendPush(
+      unawaited(PushService.sendPush(
         targetUid: partnerUid,
         title: '$myName 💌',
         body: preview,
@@ -768,8 +850,8 @@ class MissYouController extends ChangeNotifier {
         targetSubId: partnerOneSignalSubId,
         senderPhotoUrl: _myNotificationPhotoUrl(),
         bigPictureUrl: bigPicUrl,
-        accentHex: palette.accent.primaryHex,
-      );
+        accentHex: palette.primaryHex,
+      ));
     }
   }
 
@@ -783,7 +865,7 @@ class MissYouController extends ChangeNotifier {
     final durLabel = BanglaUtils.formatDurationBangla(durationSec);
     final encText = await CryptoUtils.encrypt('ভয়েস মেসেজ ($durLabel)', currentRoomId);
 
-    await msgRef.set({
+    unawaited(msgRef.set({
       'id': msgId,
       'senderUid': myUid,
       'senderName': myName,
@@ -795,11 +877,11 @@ class MissYouController extends ChangeNotifier {
       'timestamp': now,
       'seen': false,
       'encrypted': true,
-    });
+    }).catchError((_) {}));
     _haptic(strong: false);
 
     if (partnerUid.isNotEmpty) {
-      await PushService.sendPush(
+      unawaited(PushService.sendPush(
         targetUid: partnerUid,
         title: '$myName 🎤',
         body: 'একটি ভয়েস মেসেজ পাঠিয়েছে ($durLabel)',
@@ -807,20 +889,20 @@ class MissYouController extends ChangeNotifier {
         type: 'voice',
         targetSubId: partnerOneSignalSubId,
         senderPhotoUrl: _myNotificationPhotoUrl(),
-        accentHex: palette.accent.primaryHex,
-      );
+        accentHex: palette.primaryHex,
+      ));
     }
   }
 
   Future<void> reactToMessage(ChatMessage msg, String emoji) async {
     if (currentRoomId.isEmpty) return;
     final next = msg.reaction == emoji ? '' : emoji;
-    await _db.child('rooms/$currentRoomId/messages/${msg.id}/reaction').set(next);
+    unawaited(_db.child('rooms/$currentRoomId/messages/${msg.id}/reaction').set(next).catchError((_) {}));
   }
 
   Future<void> deleteMessage(ChatMessage msg) async {
     if (currentRoomId.isEmpty) return;
-    await _db.child('rooms/$currentRoomId/messages/${msg.id}').remove();
+    unawaited(_db.child('rooms/$currentRoomId/messages/${msg.id}').remove().catchError((_) {}));
   }
 
   Future<void> sendVirtualGift(VirtualGiftItem gift) async {
@@ -828,7 +910,7 @@ class MissYouController extends ChangeNotifier {
     final now = BanglaUtils.nowServerMillis();
     final giftRecordId = 'gift_${now}_${1000 + Random().nextInt(9000)}';
 
-    await _db.child('rooms/$currentRoomId/gifts/$giftRecordId').set({
+    unawaited(_db.child('rooms/$currentRoomId/gifts/$giftRecordId').set({
       'id': giftRecordId,
       'senderUid': myUid,
       'receiverUid': partnerUid,
@@ -838,12 +920,12 @@ class MissYouController extends ChangeNotifier {
       'title': gift.title,
       'timestamp': now,
       'status': 'unread',
-    });
+    }).catchError((_) {}));
 
     await sendChatMessage(text: gift.message, type: 'gift');
 
     if (partnerUid.isNotEmpty) {
-      await PushService.sendPush(
+      unawaited(PushService.sendPush(
         targetUid: partnerUid,
         title: '$myName একটি গিফট পাঠিয়েছে 🎁',
         body: '${gift.emoji} ${gift.title} — ট্যাপ করে খুলুন!',
@@ -851,14 +933,14 @@ class MissYouController extends ChangeNotifier {
         type: 'gift_received',
         targetSubId: partnerOneSignalSubId,
         senderPhotoUrl: _myNotificationPhotoUrl(),
-        accentHex: palette.accent.primaryHex,
+        accentHex: palette.primaryHex,
         extraData: {
           'gift_id': giftRecordId,
           'gift_type': gift.id,
           'gift_title': gift.title,
           'sender_name': myName,
         },
-      );
+      ));
     }
     onToast?.call('${gift.title} পাঠানো হয়েছে!');
   }
@@ -868,7 +950,7 @@ class MissYouController extends ChangeNotifier {
     if (ev == null) return;
     _processedGiftIds.add(ev.recordId);
     if (currentRoomId.isNotEmpty) {
-      await _db.child('rooms/$currentRoomId/gifts/${ev.recordId}/status').set('read');
+      unawaited(_db.child('rooms/$currentRoomId/gifts/${ev.recordId}/status').set('read').catchError((_) {}));
     }
     activeGiftCelebration = _giftQueue.isNotEmpty ? _giftQueue.removeAt(0) : null;
     notifyListeners();
@@ -882,7 +964,7 @@ class MissYouController extends ChangeNotifier {
         updates['rooms/$currentRoomId/messages/${m.id}/seen'] = true;
       }
     }
-    if (updates.isNotEmpty) _db.update(updates);
+    if (updates.isNotEmpty) unawaited(_db.update(updates).catchError((_) {}));
   }
 
   Future<void> updateDisplayName(String newName) async {
@@ -891,7 +973,8 @@ class MissYouController extends ChangeNotifier {
     myName = clean;
     final updates = <String, dynamic>{'users/$myUid/name': clean};
     if (currentRoomId.isNotEmpty) updates['rooms/$currentRoomId/members/$myUid/name'] = clean;
-    await _db.update(updates);
+    unawaited(_db.update(updates).catchError((_) {}));
+    _persistSessionCache();
     _saveNativeReplyContext();
     onToast?.call('নাম আপডেট হয়েছে');
     notifyListeners();
@@ -919,34 +1002,18 @@ class MissYouController extends ChangeNotifier {
       updates['rooms/$currentRoomId/members/$myUid/photoUrl'] = workerUrl;
       updates['rooms/$currentRoomId/members/$myUid/photoUpdatedAt'] = now;
     }
-    await _db.update(updates);
+    unawaited(_db.update(updates).catchError((_) {}));
     _saveNativeReplyContext();
     onToast?.call('প্রোফাইল ছবি সেভ হয়েছে');
   }
 
-  Future<void> setAccentId(int id) async {
-    accentId = id.clamp(0, ThemeEngine.accents.length - 1);
+  Future<void> setThemeId(int id) async {
+    themeId = id.clamp(0, ThemeEngine.themes.length - 1);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('theme_id', accentId);
+    await prefs.setInt('v41_theme_id', themeId);
     _syncThemeToPartner();
     _saveNativeReplyContext();
     _haptic(strong: false);
-    notifyListeners();
-  }
-
-  Future<void> setStyleId(int id) async {
-    styleId = id.clamp(0, ThemeEngine.styles.length - 1);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('style_id', styleId);
-    _syncThemeToPartner();
-    _haptic(strong: false);
-    notifyListeners();
-  }
-
-  Future<void> setLightMode(bool enabled) async {
-    isLightMode = enabled;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('clean_light_mode', enabled);
     notifyListeners();
   }
 
@@ -1000,6 +1067,7 @@ class MissYouController extends ChangeNotifier {
     final mySub = OneSignal.User.pushSubscription.id ?? '';
     final optedIn = OneSignal.User.pushSubscription.optedIn ?? false;
     final buf = StringBuffer()
+      ..writeln('ইন্টারনেট স্ট্যাটাস: ${isConnected ? "অনলাইন" : "অফলাইন"}')
       ..writeln('আপনার OneSignal ID: ${mySub.isEmpty ? "নেই" : mySub.substring(0, mySub.length > 14 ? 14 : mySub.length)}...')
       ..writeln('পুশ অনুমোদন: ${optedIn ? "চালু আছে" : "বন্ধ আছে"}')
       ..writeln('পার্টনার কানেক্ট: ${partnerUid.isNotEmpty ? partnerName : "নেই"}');
@@ -1013,7 +1081,7 @@ class MissYouController extends ChangeNotifier {
         type: 'text',
         targetSubId: partnerOneSignalSubId,
         senderPhotoUrl: _myNotificationPhotoUrl(),
-        accentHex: palette.accent.primaryHex,
+        accentHex: palette.primaryHex,
       );
       buf.writeln('ফলাফল: ${res.success ? "সফল (${res.statusCode})" : "ব্যর্থ — ${res.detail}"}');
     }
@@ -1072,7 +1140,7 @@ class MissYouController extends ChangeNotifier {
 
   void _startUpdateWatcher() {
     _updatePollTimer?.cancel();
-    checkForUpdate(manual: false);
+    unawaited(checkForUpdate(manual: false));
     _updatePollTimer = Timer.periodic(const Duration(seconds: 45), (_) => checkForUpdate(manual: false));
   }
 
@@ -1219,31 +1287,33 @@ class MissYouController extends ChangeNotifier {
     ];
   }
 
-  Future<void> setPresence(bool online) async {
+  /// Non-blocking presence update — NEVER freezes app when offline!
+  void setPresence(bool online) {
     if (myUid.isEmpty) return;
     final now = BanglaUtils.nowServerMillis();
-    await _db.child('users/$myUid').update({'online': online, 'lastSeen': now});
+    _db.child('users/$myUid').update({'online': online, 'lastSeen': now}).catchError((_) {});
     if (online) {
-      _db.child('users/$myUid/online').onDisconnect().set(false);
-      _db.child('users/$myUid/lastSeen').onDisconnect().set(ServerValue.timestamp);
+      _db.child('users/$myUid/online').onDisconnect().set(false).catchError((_) {});
+      _db.child('users/$myUid/lastSeen').onDisconnect().set(ServerValue.timestamp).catchError((_) {});
     }
     if (currentRoomId.isNotEmpty) {
-      await _db.child('rooms/$currentRoomId/members/$myUid').update({'online': online, 'lastSeen': now});
+      _db.child('rooms/$currentRoomId/members/$myUid').update({'online': online, 'lastSeen': now}).catchError((_) {});
       if (online) {
-        _db.child('rooms/$currentRoomId/members/$myUid/online').onDisconnect().set(false);
-        _db.child('rooms/$currentRoomId/members/$myUid/lastSeen').onDisconnect().set(ServerValue.timestamp);
+        _db.child('rooms/$currentRoomId/members/$myUid/online').onDisconnect().set(false).catchError((_) {});
+        _db.child('rooms/$currentRoomId/members/$myUid/lastSeen').onDisconnect().set(ServerValue.timestamp).catchError((_) {});
       }
     }
   }
 
   Future<void> logout() async {
-    await setPresence(false);
+    setPresence(false);
     _detachRoomListeners();
     _userSub?.cancel();
     try {
-      await OneSignal.logout();
+      await OneSignal.logout().timeout(const Duration(seconds: 4));
     } catch (_) {}
     await _auth.signOut();
+    await _clearSessionCache();
     _resetSessionState();
     notifyListeners();
   }
@@ -1251,17 +1321,18 @@ class MissYouController extends ChangeNotifier {
   Future<bool> deleteAccount() async {
     final user = _auth.currentUser;
     if (user == null) return false;
-    await setPresence(false);
+    setPresence(false);
     final cleanup = <String, dynamic>{'users/$myUid': null, 'avatars/$myUid': null};
     if (currentRoomId.isNotEmpty) cleanup['rooms/$currentRoomId/members/$myUid'] = null;
-    await _db.update(cleanup);
     try {
+      await _db.update(cleanup).timeout(const Duration(seconds: 8));
       await user.delete();
       _detachRoomListeners();
       _userSub?.cancel();
       try {
-        await OneSignal.logout();
+        await OneSignal.logout().timeout(const Duration(seconds: 4));
       } catch (_) {}
+      await _clearSessionCache();
       _resetSessionState();
       notifyListeners();
       return true;
@@ -1283,16 +1354,60 @@ class MissYouController extends ChangeNotifier {
     isLocked = false;
   }
 
+  void _persistSessionCache() {
+    unawaited(SharedPreferences.getInstance().then((prefs) async {
+      await prefs.setString('cached_my_name', myName);
+      await prefs.setString('cached_my_email', myEmail);
+      await prefs.setString('cached_room_id', currentRoomId);
+      await prefs.setString('cached_room_code', currentRoomCode);
+      await prefs.setString('cached_partner_uid', partnerUid);
+      await prefs.setString('cached_partner_name', partnerName);
+      await prefs.setString('cached_partner_mood', partnerMood);
+      await prefs.setString('cached_my_mood', myMood);
+      await prefs.setString('cached_anniversary', anniversaryDateKey);
+      await prefs.setInt('cached_total_miss', totalMissCount);
+      await prefs.setString('cached_last_miss', lastMissStatus);
+      final t = todayStat;
+      await prefs.setString('cached_today_key', clock.todayKey);
+      await prefs.setInt('cached_today_my', t.myCount);
+      await prefs.setInt('cached_today_partner', t.partnerCount);
+    }).catchError((_) {}));
+  }
+
+  Future<void> _clearSessionCache() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      for (final k in [
+        'cached_my_name',
+        'cached_my_email',
+        'cached_room_id',
+        'cached_room_code',
+        'cached_partner_uid',
+        'cached_partner_name',
+        'cached_partner_mood',
+        'cached_my_mood',
+        'cached_anniversary',
+        'cached_total_miss',
+        'cached_last_miss',
+        'cached_today_key',
+        'cached_today_my',
+        'cached_today_partner',
+      ]) {
+        await prefs.remove(k);
+      }
+    } catch (_) {}
+  }
+
   void _syncThemeToPartner() {
     if (currentRoomId.isEmpty || !themeSyncEnabled) return;
     final now = BanglaUtils.nowServerMillis();
     _lastAppliedRemoteThemeAt = now;
     _db.child('rooms/$currentRoomId/themePreference').set({
-      'themeId': accentId,
-      'styleId': styleId,
+      'themeId': themeId,
+      'v41': true,
       'updatedBy': myUid,
       'updatedAt': now,
-    });
+    }).catchError((_) {});
   }
 
   String? _myNotificationPhotoUrl() {
@@ -1311,7 +1426,7 @@ class MissYouController extends ChangeNotifier {
       partnerSubId: partnerOneSignalSubId,
       myPhotoUrl: _myNotificationPhotoUrl() ?? '',
       partnerPhotoBase64: partnerPhotoBase64,
-      accentHex: palette.accent.primaryHex,
+      accentHex: palette.primaryHex,
     );
   }
 
@@ -1356,6 +1471,7 @@ class MissYouController extends ChangeNotifier {
     _downloadPollTimer?.cancel();
     _typingTimeoutTimer?.cancel();
     _smartPushTimer?.cancel();
+    _connectedSub?.cancel();
     _serverOffsetSub?.cancel();
     _userSub?.cancel();
     _detachRoomListeners();

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -14,20 +15,27 @@ Future<void> main() async {
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 
-  await Firebase.initializeApp();
+  try {
+    await Firebase.initializeApp();
+    FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
+    PlatformDispatcher.instance.onError = (error, stack) {
+      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      return true;
+    };
+  } catch (_) {}
 
-  FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
-  PlatformDispatcher.instance.onError = (error, stack) {
-    FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
-    return true;
-  };
-
-  OneSignal.initialize(AppConfig.oneSignalAppId);
+  try {
+    OneSignal.initialize(AppConfig.oneSignalAppId);
+  } catch (_) {}
 
   final controller = MissYouController();
-  await controller.initialize();
+  // Only fast local SharedPreferences load — ZERO network waits so offline opens instantly!
+  await controller.loadFastLocalState();
 
   runApp(MissYouApp(controller: controller));
+
+  // Start Firebase sync, OneSignal login & GitHub update watcher in background
+  unawaited(controller.startBackgroundServices());
 }
 
 class MissYouApp extends StatefulWidget {

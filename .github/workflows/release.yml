@@ -9,11 +9,11 @@ on:
       release_tag:
         description: 'Release tag (e.g. v4.0.0)'
         required: true
-        default: 'v4.0.0'
+        default: 'v4.1.0'
       release_notes:
         description: 'Release changelog (add #force for mandatory update)'
         required: false
-        default: 'নতুন প্রফেশনাল Flutter ডিজাইন, অ্যানিমেটেড লোগো ও ব্যাকগ্রাউন্ড অটো-আপডেট!'
+        default: 'সম্পূর্ণ নতুন ৩টি প্রিমিয়াম থিম, ৩ডি জুয়েল-গ্লাস Miss You বাটন, গুগল সাইন-ইন ও অফলাইন ওপেন ফিক্স!'
 
 permissions:
   contents: write

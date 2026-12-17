@@ -1,7 +1,7 @@
 name: miss_you_app
 description: Miss You — প্রাইভেট কাপল অ্যাপ (Flutter Pro Edition with Background Updates & GitHub Actions)
 publish_to: 'none'
-version: 4.0.0+15
+version: 4.1.0+16
 
 environment:
   sdk: '>=3.4.0 <4.0.0'

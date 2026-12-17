@@ -75,10 +75,54 @@ class _MainShellState extends State<MainShell> {
             width: double.infinity,
             height: double.infinity,
             decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [p.bgTop, p.bgBottom]),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [p.bgTop, p.bgBottom],
+              ),
             ),
             child: Stack(
               children: [
+                // Subtle Ambient Theme Aura Glows
+                Positioned(
+                  top: -90,
+                  right: -70,
+                  child: IgnorePointer(
+                    child: Container(
+                      width: 260,
+                      height: 260,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(
+                          colors: [
+                            p.bgAuraTop.withOpacity(p.isLight ? 0.14 : 0.18),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  bottom: 40,
+                  left: -80,
+                  child: IgnorePointer(
+                    child: Container(
+                      width: 240,
+                      height: 240,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(
+                          colors: [
+                            p.bgAuraBottom.withOpacity(p.isLight ? 0.12 : 0.16),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
                 SafeArea(
                   bottom: false,
                   child: IndexedStack(
@@ -91,36 +135,44 @@ class _MainShellState extends State<MainShell> {
                     ],
                   ),
                 ),
+
                 if (!keyboardOpen)
                   Positioned(
-                    left: 20,
-                    right: 20,
+                    left: 18,
+                    right: 18,
                     bottom: MediaQuery.of(context).padding.bottom + 12,
-                    child: Container(
-                      height: 62,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      decoration: BoxDecoration(
-                        color: p.navBarBg,
-                        borderRadius: BorderRadius.circular(31),
-                        border: Border.all(color: p.border),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(p.isLight ? 0.09 : 0.42),
-                            blurRadius: 22,
-                            offset: const Offset(0, 8),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(32),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                        child: Container(
+                          height: 64,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          decoration: BoxDecoration(
+                            color: p.navBarBg,
+                            borderRadius: BorderRadius.circular(32),
+                            border: Border.all(color: p.border),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(p.isLight ? 0.08 : 0.44),
+                                blurRadius: 24,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          _navItem(0, Icons.favorite_rounded, 'হোম', ctrl),
-                          _navItem(1, Icons.chat_bubble_rounded, 'মেসেজ', ctrl, badge: ctrl.unreadCount),
-                          _navItem(2, Icons.calendar_month_rounded, 'হিস্টোরি', ctrl),
-                          _navItem(3, Icons.tune_rounded, 'সেটিংস', ctrl),
-                        ],
+                          child: Row(
+                            children: [
+                              _navItem(0, Icons.favorite_rounded, 'হোম', ctrl),
+                              _navItem(1, Icons.chat_bubble_rounded, 'মেসেজ', ctrl, badge: ctrl.unreadCount),
+                              _navItem(2, Icons.calendar_month_rounded, 'হিস্টোরি', ctrl),
+                              _navItem(3, Icons.tune_rounded, 'সেটিংস', ctrl),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
+
                 Align(
                   alignment: Alignment.topCenter,
                   child: ConfettiWidget(
@@ -128,7 +180,7 @@ class _MainShellState extends State<MainShell> {
                     blastDirectionality: BlastDirectionality.explosive,
                     numberOfParticles: 26,
                     gravity: 0.28,
-                    colors: [p.primary, p.secondary, const Color(0xFF4EC29A), const Color(0xFF60A5FA)],
+                    colors: [p.primary, p.secondary, p.winMe, p.ringActiveEnd],
                   ),
                 ),
                 if (ctrl.activeGiftCelebration != null)
@@ -163,7 +215,7 @@ class _MainShellState extends State<MainShell> {
             Stack(
               clipBehavior: Clip.none,
               children: [
-                AnimatedScale(scale: selected ? 1.1 : 1.0, duration: const Duration(milliseconds: 180), child: Icon(icon, size: 21, color: color)),
+                AnimatedScale(scale: selected ? 1.12 : 1.0, duration: const Duration(milliseconds: 180), child: Icon(icon, size: 21, color: color)),
                 if (badge > 0)
                   Positioned(
                     right: -10,
@@ -211,7 +263,7 @@ class _BiometricLockOverlay extends StatelessWidget {
           padding: const EdgeInsets.all(28),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 30),
-            decoration: BoxDecoration(color: p.card.withOpacity(0.92), borderRadius: BorderRadius.circular(28), border: Border.all(color: p.border)),
+            decoration: BoxDecoration(color: p.card.withOpacity(0.94), borderRadius: BorderRadius.circular(28), border: Border.all(color: p.border)),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

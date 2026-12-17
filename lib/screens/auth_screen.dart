@@ -80,9 +80,9 @@ class _AuthScreenState extends State<AuthScreen> {
     });
     try {
       final googleUser = await GoogleSignIn(
-     serverClientId:
-         '914825623456-fbc35cisr2jbbouurlkkh8ilck70vhde.apps.googleusercontent.com',
-   ).signIn();
+        serverClientId:
+            '914825623456-fbc35cisr2jbbouurlkkh8ilck70vhde.apps.googleusercontent.com',
+      ).signIn();
       if (googleUser == null) {
         setState(() => _loading = false);
         return;

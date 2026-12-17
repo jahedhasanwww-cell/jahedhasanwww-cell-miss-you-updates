@@ -20,11 +20,11 @@ class UpdateService {
     try {
       final info = await PackageInfo.fromPlatform();
       return (
-        versionName: info.version.isNotEmpty ? info.version : '4.0.0',
-        versionCode: int.tryParse(info.buildNumber) ?? 15,
+        versionName: info.version.isNotEmpty ? info.version : '4.1.0',
+        versionCode: int.tryParse(info.buildNumber) ?? 16,
       );
     } catch (_) {
-      return (versionName: '4.0.0', versionCode: 15);
+      return (versionName: '4.1.0', versionCode: 16);
     }
   }
 
