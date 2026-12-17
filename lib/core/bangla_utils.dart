@@ -110,13 +110,23 @@ class BanglaUtils {
     return toBangla('$m:$s');
   }
 
+  /// Pure Bangla time (no AM/PM English characters!)
   static String formatTimeBangla(int ms) {
     if (ms <= 0) return '';
     final dt = DateTime.fromMillisecondsSinceEpoch(ms);
-    final isPm = dt.hour >= 12;
-    final hour12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+    final h = dt.hour;
+    final period = h < 5
+        ? 'রাত'
+        : (h < 12
+            ? 'সকাল'
+            : (h < 15
+                ? 'দুপুর'
+                : (h < 18
+                    ? 'বিকাল'
+                    : (h < 20 ? 'সন্ধ্যা' : 'রাত'))));
+    final hour12 = h % 12 == 0 ? 12 : h % 12;
     final min = dt.minute.toString().padLeft(2, '0');
-    return '${toBangla(hour12)}:${toBangla(min)} ${isPm ? 'PM' : 'AM'}';
+    return '$period ${toBangla(hour12)}:${toBangla(min)}';
   }
 
   static String formatMonthYearBangla(int year, int month) {
@@ -143,10 +153,10 @@ class BanglaUtils {
 
   static String formatMbBangla(int bytes) {
     final mb = bytes / (1024.0 * 1024.0);
-    return '${toBangla(mb.toStringAsFixed(1))} MB';
+    return '${toBangla(mb.toStringAsFixed(1))} মে.বা.';
   }
 
-  static ({String shortBadge, String durationLine, String nextMilestone})?
+  static ({String shortBadge, String compactDays, String durationLine, String nextMilestone})?
       computeAnniversaryInfo(String dateKey) {
     final parts = dateKey.split('-');
     if (parts.length != 3) return null;
@@ -161,7 +171,8 @@ class BanglaUtils {
     final totalDays = today.difference(start).inDays;
     if (totalDays < 0) {
       return (
-        shortBadge: 'বিশেষ দিন: ${formatDateKeyBangla(dateKey)}',
+        shortBadge: formatDateKeyBangla(dateKey),
+        compactDays: '${toBangla(-totalDays)} দিন বাকি',
         durationLine: '${toBangla(-totalDays)} দিন বাকি',
         nextMilestone: formatDateKeyBangla(dateKey),
       );
@@ -178,14 +189,21 @@ class BanglaUtils {
     }
     final daysToNext = nextAnniv.difference(today).inDays;
 
-    final shortBadge = 'একসাথে ${toBangla(totalDays + 1)} দিন';
+    final daysBn = toBangla(totalDays + 1);
+    final shortBadge = '$daysBn দিন একসাথে';
+    final compactDays = '$daysBn দিন';
     final durationLine = years > 0
-        ? '${toBangla(years)} বছর ${toBangla(months)} মাস ${toBangla(days)} দিন (${toBangla(totalDays + 1)} দিন)'
-        : '${toBangla(months)} মাস ${toBangla(days)} দিন (${toBangla(totalDays + 1)} দিন)';
+        ? '${toBangla(years)} বছর ${toBangla(months)} মাস ${toBangla(days)} দিন ($daysBn দিন)'
+        : '${toBangla(months)} মাস ${toBangla(days)} দিন ($daysBn দিন)';
     final nextMilestone = daysToNext == 0
         ? 'আজই আপনাদের অ্যানিভার্সারি!'
         : 'পরবর্তী অ্যানিভার্সারি: ${toBangla(daysToNext)} দিন বাকি';
 
-    return (shortBadge: shortBadge, durationLine: durationLine, nextMilestone: nextMilestone);
+    return (
+      shortBadge: shortBadge,
+      compactDays: compactDays,
+      durationLine: durationLine,
+      nextMilestone: nextMilestone,
+    );
   }
 }

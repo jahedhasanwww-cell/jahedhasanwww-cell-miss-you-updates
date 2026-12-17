@@ -7,13 +7,13 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag (e.g. v4.0.0)'
+        description: 'Release tag (e.g. v4.2.0)'
         required: true
-        default: 'v4.1.0'
+        default: 'v4.2.0'
       release_notes:
         description: 'Release changelog (add #force for mandatory update)'
         required: false
-        default: 'সম্পূর্ণ নতুন ৩টি প্রিমিয়াম থিম, ৩ডি জুয়েল-গ্লাস Miss You বাটন, গুগল সাইন-ইন ও অফলাইন ওপেন ফিক্স!'
+        default: 'রঙিন থিম ব্যাকগ্রাউন্ড, প্রো হিস্টোরি ও সেটিংস, চ্যাট থ্রি-ডট মেনু ও ৮টি ব্যাকগ্রাউন্ড, আনরিড ব্যাজ ফিক্স ও বাংলা UI!'
 
 permissions:
   contents: write
@@ -39,7 +39,7 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Resolve Release Tag & Version
+      - name: Resolve Release Tag, Version Name & Auto Build Number
         id: meta
         shell: bash
         run: |
@@ -51,13 +51,23 @@ jobs:
             NOTES="Miss You ${GITHUB_REF_NAME} — নতুন আপডেট!"
           fi
           CLEAN_VER="${TAG#v}"
+          IFS='.' read -r MAJ MIN PAT <<< "${CLEAN_VER}"
+          MAJ=${MAJ:-4}
+          MIN=${MIN:-2}
+          PAT=${PAT:-0}
+          MAJ=$(echo "$MAJ" | tr -cd '0-9')
+          MIN=$(echo "$MIN" | tr -cd '0-9')
+          PAT=$(echo "$PAT" | tr -cd '0-9')
+          BUILD_NUM=$(( MAJ * 10000 + MIN * 100 + PAT ))
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "clean_ver=${CLEAN_VER}" >> "$GITHUB_OUTPUT"
+          echo "build_num=${BUILD_NUM}" >> "$GITHUB_OUTPUT"
           {
             echo "notes<<EOF"
             echo "${NOTES}"
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
+          echo "Resolved release: tag=${TAG}, versionName=${CLEAN_VER}, versionCode=${BUILD_NUM}"
 
       - name: Decode google-services.json from GitHub Secret
         shell: bash
@@ -99,7 +109,7 @@ jobs:
         run: flutter pub get
 
       - name: Build Signed Release APK
-        run: flutter build apk --release --build-name="${{ steps.meta.outputs.clean_ver }}"
+        run: flutter build apk --release --build-name="${{ steps.meta.outputs.clean_ver }}" --build-number="${{ steps.meta.outputs.build_num }}"
 
       - name: Prepare Release APK Artifact
         shell: bash

@@ -17,10 +17,35 @@ object BackgroundUpdateManager {
     private const val KEY_VERSION = "version_name"
     private const val KEY_FILE_PATH = "file_path"
 
+    private fun isValidApkFile(file: File): Boolean {
+        if (!file.exists() || file.length() < 100_000L) return false
+        return try {
+            val header = ByteArray(2)
+            file.inputStream().use { it.read(header) }
+            header[0] == 'P'.code.toByte() && header[1] == 'K'.code.toByte()
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun cleanupOldApks(context: Context, keepFileName: String? = null) {
+        try {
+            val downloadsDir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: return
+            downloadsDir.listFiles()?.forEach { f ->
+                if (f.name.startsWith("MissYou_") && f.name.endsWith(".apk") && f.name != keepFileName) {
+                    f.delete()
+                }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
     fun startBackgroundDownload(context: Context, apkUrl: String, versionName: String): Map<String, Any> {
         return try {
             val cleanVer = versionName.replace(Regex("[^A-Za-z0-9._-]"), "")
             val fileName = "MissYou_v${cleanVer}.apk"
+            cleanupOldApks(context, keepFileName = null)
+
             val downloadsDir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
                 ?: File(context.cacheDir, "updates").apply { if (!exists()) mkdirs() }
             val targetFile = File(downloadsDir, fileName)
@@ -93,7 +118,7 @@ object BackgroundUpdateManager {
                         }
                         DownloadManager.STATUS_SUCCESSFUL -> {
                             val file = File(filePath)
-                            if (file.exists() && file.length() > 100_000L) {
+                            if (isValidApkFile(file)) {
                                 mapOf(
                                     "status" to "ready",
                                     "progress" to 100,
@@ -103,6 +128,7 @@ object BackgroundUpdateManager {
                                     "filePath" to filePath
                                 )
                             } else {
+                                if (file.exists()) file.delete()
                                 mapOf("status" to "none", "progress" to 0, "versionName" to "", "filePath" to "")
                             }
                         }
@@ -114,7 +140,7 @@ object BackgroundUpdateManager {
         }
 
         val file = File(filePath)
-        if (filePath.isNotBlank() && file.exists() && file.length() > 100_000L) {
+        if (filePath.isNotBlank() && isValidApkFile(file)) {
             return mapOf(
                 "status" to "ready",
                 "progress" to 100,
@@ -157,7 +183,7 @@ object BackgroundUpdateManager {
 
     fun buildInstallIntent(context: Context, filePath: String): Intent? {
         val file = File(filePath)
-        if (!file.exists() || file.length() < 100_000L) return null
+        if (!isValidApkFile(file)) return null
         return try {
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
             Intent(Intent.ACTION_VIEW).apply {

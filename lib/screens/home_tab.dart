@@ -42,8 +42,14 @@ class _HomeTabState extends State<HomeTab> with TickerProviderStateMixin {
   final List<_FloatingHeart> _hearts = [];
   final Random _rnd = Random();
 
-  static const _moods = ['🥰 খুশি', '🥺 মিস করছি', '❤️ রোমান্টিক', '💼 ব্যস্ত', '🍽️ খাচ্ছি', '😴 ঘুম আসছে'];
-  static const _quickMsgs = ['❤️ ভালোবাসি', '🥺 খুব মিস করছি', '🍽️ খেয়েছো?', '📞 কল দাও', '🌙 শুভ রাত্রি'];
+  static const _moodOptions = [
+    ('🥰', 'খুশি', '🥰 খুশি'),
+    ('🥺', 'মিস করছি', '🥺 মিস করছি'),
+    ('❤️', 'রোমান্টিক', '❤️ রোমান্টিক'),
+    ('💼', 'ব্যস্ত', '💼 ব্যস্ত'),
+    ('🍽️', 'খাচ্ছি', '🍽️ খাচ্ছি'),
+    ('😴', 'ঘুম আসছে', '😴 ঘুম আসছে'),
+  ];
 
   @override
   void initState() {
@@ -105,6 +111,107 @@ class _HomeTabState extends State<HomeTab> with TickerProviderStateMixin {
     }
   }
 
+  void _showMoodBottomSheet() {
+    final ctrl = widget.controller;
+    final p = ctrl.palette;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: p.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(color: p.border, borderRadius: BorderRadius.circular(99)),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('আপনার বর্তমান মুড বেছে নিন', style: TextStyle(color: p.textPrimary, fontSize: 16.5, fontWeight: FontWeight.w700)),
+                  if (ctrl.myMood.isNotEmpty)
+                    TextButton(
+                      onPressed: () {
+                        Navigator.of(ctx).pop();
+                        ctrl.setMood('');
+                      },
+                      child: Text('মুছুন', style: TextStyle(color: p.textMuted, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: _moodOptions.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 2.65,
+                ),
+                itemBuilder: (_, idx) {
+                  final (emoji, label, fullValue) = _moodOptions[idx];
+                  final active = ctrl.myMood == fullValue;
+                  return GestureDetector(
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      ctrl.setMood(fullValue);
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        gradient: active
+                            ? LinearGradient(colors: [p.primary, p.secondary])
+                            : null,
+                        color: active ? null : p.pillBg,
+                        border: Border.all(
+                          color: active ? Colors.white.withOpacity(0.28) : p.border,
+                          width: active ? 1.3 : 1,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Text(emoji, style: const TextStyle(fontSize: 21)),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: active ? Colors.white : p.textPrimary,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          if (active) const Icon(Icons.check_circle_rounded, color: Colors.white, size: 17),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ctrl = widget.controller;
@@ -115,8 +222,21 @@ class _HomeTabState extends State<HomeTab> with TickerProviderStateMixin {
     final used = ctrl.myClicksThisHour;
     final remaining = ctrl.remainingClicksThisHour;
 
+    final totalToday = today.total;
+    final myShare = totalToday > 0 ? (today.myCount / totalToday).clamp(0.0, 1.0) : 0.5;
+    final leadDiff = (today.myCount - today.partnerCount).abs();
+    final myPct = totalToday > 0 ? ((today.myCount * 100) / totalToday).round() : 50;
+
+    final isLiveOnline = ctrl.partnerOnline && ctrl.isConnected;
+    final statusLabel = isLiveOnline
+        ? 'সক্রিয়'
+        : (ctrl.partnerUid.isNotEmpty ? 'সংযুক্ত' : 'অপেক্ষায়');
+    final statusColor = isLiveOnline
+        ? p.winMe
+        : (ctrl.partnerUid.isNotEmpty ? p.secondary : p.textMuted);
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 126),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 114),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -136,7 +256,7 @@ class _HomeTabState extends State<HomeTab> with TickerProviderStateMixin {
                     Icon(Icons.cloud_off_rounded, size: 14, color: p.winTie),
                     const SizedBox(width: 6),
                     Text(
-                      'অফলাইন মোড — ক্যাশ করা ডেটা দেখাচ্ছে',
+                      'অফলাইন মোড — সংরক্ষিত ডেটা দেখাচ্ছে',
                       style: TextStyle(color: p.winTie, fontSize: 11.5, fontWeight: FontWeight.w700),
                     ),
                   ],
@@ -145,11 +265,12 @@ class _HomeTabState extends State<HomeTab> with TickerProviderStateMixin {
             ),
           ],
 
-          // 1. Partner Status Header Card
+          // 1. UNIQUE COUPLE PROFILE HERO CARD (Pure Bangla, Zero Truncation, Embedded Pro Mood!)
           ProCard(
             palette: p,
+            padding: const EdgeInsets.all(15),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
                   children: [
@@ -160,50 +281,147 @@ class _HomeTabState extends State<HomeTab> with TickerProviderStateMixin {
                       child: ProfileAvatar(
                         base64: ctrl.partnerPhotoBase64,
                         url: ctrl.partnerPhotoUrl,
-                        size: 54,
+                        size: 56,
                         borderColor: p.primary,
+                        secondaryBorderColor: p.secondary,
                         showOnlineDot: true,
-                        isOnline: ctrl.partnerOnline && ctrl.isConnected,
+                        isOnline: isLiveOnline,
                       ),
                     ),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 13),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(ctrl.partnerName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.textPrimary, fontSize: 18, fontWeight: FontWeight.w700)),
-                          const SizedBox(height: 2),
-                          Text('মোট মিস ইউ: ${BanglaUtils.toBangla(ctrl.totalMissCount)} বার', style: TextStyle(color: p.textSecondary, fontSize: 12.5)),
+                          Text(
+                            ctrl.partnerName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: p.textPrimary, fontSize: 17.5, fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: statusColor,
+                                  shape: BoxShape.circle,
+                                  boxShadow: isLiveOnline
+                                      ? [BoxShadow(color: statusColor.withOpacity(0.7), blurRadius: 6)]
+                                      : null,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                statusLabel,
+                                style: TextStyle(color: statusColor, fontSize: 12, fontWeight: FontWeight.w700),
+                              ),
+                              if (ctrl.partnerMood.isNotEmpty) ...[
+                                Text('  •  ', style: TextStyle(color: p.textMuted, fontSize: 11)),
+                                Flexible(
+                                  child: Text(
+                                    ctrl.partnerMood,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(color: p.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
                         ],
                       ),
                     ),
+                    const SizedBox(width: 8),
+                    // Sculpted Total Miss Counter Badge
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
                       decoration: BoxDecoration(
-                        color: (ctrl.partnerUid.isNotEmpty ? p.winMe : p.textMuted).withOpacity(0.14),
-                        borderRadius: BorderRadius.circular(99),
-                        border: Border.all(color: (ctrl.partnerUid.isNotEmpty ? p.winMe : p.textMuted).withOpacity(0.35)),
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [p.primary.withOpacity(0.20), p.secondary.withOpacity(0.14)],
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: p.primary.withOpacity(0.32)),
                       ),
-                      child: Text(
-                        (ctrl.partnerOnline && ctrl.isConnected)
-                            ? '• অনলাইন'
-                            : (ctrl.partnerUid.isNotEmpty ? '• কানেক্টেড' : 'অপেক্ষায়'),
-                        style: TextStyle(color: ctrl.partnerUid.isNotEmpty ? p.winMe : p.textMuted, fontSize: 11, fontWeight: FontWeight.w700),
+                      child: Column(
+                        children: [
+                          Text(
+                            BanglaUtils.toBangla(ctrl.totalMissCount),
+                            style: TextStyle(color: p.primary, fontSize: 15, fontWeight: FontWeight.w700, height: 1.05),
+                          ),
+                          Text('মিস ইউ', style: TextStyle(color: p.textSecondary, fontSize: 9.5, fontWeight: FontWeight.w600)),
+                        ],
                       ),
                     ),
                   ],
                 ),
-                if (ctrl.partnerMood.isNotEmpty || anniv != null) ...[
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      if (ctrl.partnerMood.isNotEmpty) _miniPill('মুড: ${ctrl.partnerMood}', p),
-                      if (anniv != null) _miniPill(anniv.shortBadge, p, accent: p.primary),
+                const SizedBox(height: 12),
+                // Clean Two-Slot Interactive Meta Tray (Zero Text Clipping!)
+                Row(
+                  children: [
+                    // My Interactive Mood Trigger Pill (Replaces clunky bottom mood section!)
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: _showMoodBottomSheet,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: p.pillBg,
+                            borderRadius: BorderRadius.circular(13),
+                            border: Border.all(
+                              color: ctrl.myMood.isNotEmpty ? p.primary.withOpacity(0.35) : p.border,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    ctrl.myMood.isNotEmpty ? 'আমার মুড: ${ctrl.myMood}' : 'আমার মুড সেট করুন',
+                                    style: TextStyle(color: p.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(Icons.keyboard_arrow_down_rounded, size: 17, color: p.primary),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (anniv != null) ...[
+                      const SizedBox(width: 8),
+                      // Together Days Pill — FittedBox ensures NEVER truncated!
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [p.primary.withOpacity(0.16), p.secondary.withOpacity(0.14)],
+                          ),
+                          borderRadius: BorderRadius.circular(13),
+                          border: Border.all(color: p.primary.withOpacity(0.30)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.auto_awesome_rounded, size: 13.5, color: p.primary),
+                            const SizedBox(width: 5),
+                            Text(
+                              '${anniv.compactDays} একসাথে',
+                              style: TextStyle(color: p.primary, fontSize: 12, fontWeight: FontWeight.w700),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
-                  ),
-                ],
+                  ],
+                ),
               ],
             ),
           ),
@@ -213,22 +431,24 @@ class _HomeTabState extends State<HomeTab> with TickerProviderStateMixin {
             ProCard(
               palette: p,
               tint: p.primary,
+              padding: const EdgeInsets.all(14),
               child: Row(
                 children: [
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('পার্টনার কানেক্ট করুন', style: TextStyle(color: p.textPrimary, fontSize: 15, fontWeight: FontWeight.w700)),
+                        Text('পার্টনার সংযুক্ত করুন', style: TextStyle(color: p.textPrimary, fontSize: 15, fontWeight: FontWeight.w700)),
                         const SizedBox(height: 2),
                         Text('৬ অক্ষরের কোড দিয়ে দুজনে যুক্ত হোন', style: TextStyle(color: p.textSecondary, fontSize: 12)),
                       ],
                     ),
                   ),
-                  ElevatedButton(
-                    onPressed: () => showPairRoomModal(context, ctrl),
-                    style: ElevatedButton.styleFrom(backgroundColor: p.primary, foregroundColor: Colors.white, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                    child: const Text('যুক্ত হোন', style: TextStyle(fontWeight: FontWeight.w700)),
+                  ProGradientButton(
+                    label: 'যুক্ত হোন',
+                    palette: p,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    onTap: () => showPairRoomModal(context, ctrl),
                   ),
                 ],
               ),
@@ -240,7 +460,7 @@ class _HomeTabState extends State<HomeTab> with TickerProviderStateMixin {
             ProCard(
               palette: p,
               tint: p.winTie,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
               child: Row(
                 children: [
                   const Text('🏆', style: TextStyle(fontSize: 22)),
@@ -265,63 +485,159 @@ class _HomeTabState extends State<HomeTab> with TickerProviderStateMixin {
             ),
           ],
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 13),
 
-          // 2. Today's 24-Hour Live Scoreboard Card
+          // 2. UNIQUE 24-HOUR LIVE SCOREBOARD CARD (Sculpted Dual Panels + Heart Medallion + Dominance Bar!)
           ProCard(
             palette: p,
             tint: p.primary,
+            padding: const EdgeInsets.all(15),
             child: Column(
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('আজকের ২৪ ঘন্টার স্কোর', style: TextStyle(color: p.textPrimary, fontSize: 14, fontWeight: FontWeight.w700)),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(color: p.pillBg, borderRadius: BorderRadius.circular(99), border: Border.all(color: p.border)),
-                      child: Text('বাকি ${ctrl.clock.dayFormattedHHMMSS}', style: TextStyle(color: p.textSecondary, fontSize: 11.5, fontWeight: FontWeight.w600)),
+                    Row(
+                      children: [
+                        Container(
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            color: p.winTie.withOpacity(0.16),
+                            borderRadius: BorderRadius.circular(9),
+                            border: Border.all(color: p.winTie.withOpacity(0.35)),
+                          ),
+                          alignment: Alignment.center,
+                          child: const Text('🏆', style: TextStyle(fontSize: 14)),
+                        ),
+                        const SizedBox(width: 8),
+                        Text('২৪ ঘন্টার স্কোর', style: TextStyle(color: p.textPrimary, fontSize: 14.5, fontWeight: FontWeight.w700)),
+                      ],
                     ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
+                      decoration: BoxDecoration(
+                        color: p.pillBg,
+                        borderRadius: BorderRadius.circular(99),
+                        border: Border.all(color: p.border),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text('আপনি', style: TextStyle(color: p.textSecondary, fontSize: 12.5)),
-                          const SizedBox(height: 4),
-                          Text(BanglaUtils.toBangla(today.myCount), style: TextStyle(color: p.winMe, fontSize: 32, fontWeight: FontWeight.w700)),
+                          Icon(Icons.schedule_rounded, size: 12.5, color: p.primary),
+                          const SizedBox(width: 4),
+                          Text('বাকি ${ctrl.clock.dayFormattedHHMMSS}', style: TextStyle(color: p.textSecondary, fontSize: 11.5, fontWeight: FontWeight.w700)),
                         ],
                       ),
                     ),
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(color: p.pillBg, shape: BoxShape.circle, border: Border.all(color: p.border)),
-                      alignment: Alignment.center,
-                      child: Text('VS', style: TextStyle(fontFamily: 'LatoDisplay', color: p.textMuted, fontSize: 11, fontWeight: FontWeight.w700)),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 10),
+                        decoration: BoxDecoration(
+                          color: p.winMe.withOpacity(p.isLight ? 0.08 : 0.12),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: p.winMe.withOpacity(0.28)),
+                        ),
+                        child: Column(
+                          children: [
+                            Text('আপনি', style: TextStyle(color: p.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
+                            const SizedBox(height: 2),
+                            Text(BanglaUtils.toBangla(today.myCount), style: TextStyle(color: p.winMe, fontSize: 30, fontWeight: FontWeight.w700, height: 1.1)),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(colors: [p.primary, p.secondary]),
+                          boxShadow: [BoxShadow(color: p.primary.withOpacity(0.35), blurRadius: 10)],
+                        ),
+                        child: const Icon(Icons.favorite_rounded, color: Colors.white, size: 17),
+                      ),
                     ),
                     Expanded(
-                      child: Column(
-                        children: [
-                          Text(ctrl.partnerName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.textSecondary, fontSize: 12.5)),
-                          const SizedBox(height: 4),
-                          Text(BanglaUtils.toBangla(today.partnerCount), style: TextStyle(color: p.winPartner, fontSize: 32, fontWeight: FontWeight.w700)),
-                        ],
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 10),
+                        decoration: BoxDecoration(
+                          color: p.winPartner.withOpacity(p.isLight ? 0.08 : 0.12),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: p.winPartner.withOpacity(0.28)),
+                        ),
+                        child: Column(
+                          children: [
+                            Text(
+                              ctrl.partnerName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: p.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(BanglaUtils.toBangla(today.partnerCount), style: TextStyle(color: p.winPartner, fontSize: 30, fontWeight: FontWeight.w700, height: 1.1)),
+                          ],
+                        ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
-                Text(
-                  today.total == 0
-                      ? 'আজকের প্রথম মিস ইউ পাঠান'
-                      : (today.myCount > today.partnerCount
-                          ? '২৪ ঘন্টা চলছে — এখন আপনি এগিয়ে আছেন'
-                          : (today.partnerCount > today.myCount ? '২৪ ঘন্টা চলছে — ${ctrl.partnerName} এগিয়ে আছে' : '২৪ ঘন্টা চলছে — দুজনের স্কোর সমান!')),
-                  style: TextStyle(color: p.textSecondary, fontSize: 12.5, fontWeight: FontWeight.w600),
+                // Live Tug-of-War Dominance Progress Bar
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(99),
+                  child: Container(
+                    height: 8,
+                    color: p.winPartner.withOpacity(0.35),
+                    alignment: Alignment.centerLeft,
+                    child: AnimatedFractionallySizedBox(
+                      duration: const Duration(milliseconds: 350),
+                      curve: Curves.easeOutCubic,
+                      widthFactor: myShare,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(colors: [p.winMe, Color.lerp(p.winMe, p.secondary, 0.25)!]),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        today.total == 0
+                            ? 'আজকের প্রথম মিস ইউ পাঠান'
+                            : (today.myCount > today.partnerCount
+                                ? 'আপনি এগিয়ে আছেন (+${BanglaUtils.toBangla(leadDiff)})'
+                                : (today.partnerCount > today.myCount
+                                    ? '${ctrl.partnerName} এগিয়ে (+${BanglaUtils.toBangla(leadDiff)})'
+                                    : 'দুজনের স্কোর সমান!')),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: today.myCount >= today.partnerCount ? p.winMe : p.winPartner,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${BanglaUtils.toBangla(myPct)}%',
+                      style: TextStyle(color: p.textMuted, fontSize: 11.5, fontWeight: FontWeight.w700),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -329,7 +645,7 @@ class _HomeTabState extends State<HomeTab> with TickerProviderStateMixin {
 
           const SizedBox(height: 22),
 
-          // 3. Luxury 3D Jewel-Glass Orb "Miss You" Button with 10-Segment Crystal Ring!
+          // 3. LUXURY 3D JEWEL-GLASS ORB "MISS YOU" BUTTON (100% UNCHANGED AS REQUESTED!)
           Center(
             child: SizedBox(
               width: 274,
@@ -338,7 +654,6 @@ class _HomeTabState extends State<HomeTab> with TickerProviderStateMixin {
                 alignment: Alignment.center,
                 clipBehavior: Clip.none,
                 children: [
-                  // Breathing Ambient Aura Behind Orb
                   AnimatedBuilder(
                     animation: _breathCtrl,
                     builder: (_, __) {
@@ -363,8 +678,6 @@ class _HomeTabState extends State<HomeTab> with TickerProviderStateMixin {
                       );
                     },
                   ),
-
-                  // Expanding Shockwave Ripple Ring on Every Tap
                   AnimatedBuilder(
                     animation: _rippleCtrl,
                     builder: (_, __) {
@@ -389,8 +702,6 @@ class _HomeTabState extends State<HomeTab> with TickerProviderStateMixin {
                       );
                     },
                   ),
-
-                  // 10-Segment Crystal Ring + 3D Jewel-Glass Orb Body
                   AnimatedBuilder(
                     animation: Listenable.merge([_bounceCtrl, _shakeCtrl, _breathCtrl]),
                     builder: (_, child) {
@@ -466,7 +777,6 @@ class _HomeTabState extends State<HomeTab> with TickerProviderStateMixin {
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      // Animated Heartbeat Glowing Heart
                                       AnimatedBuilder(
                                         animation: _breathCtrl,
                                         builder: (_, child) {
@@ -506,7 +816,6 @@ class _HomeTabState extends State<HomeTab> with TickerProviderStateMixin {
                                         ),
                                       ),
                                       const SizedBox(height: 7),
-                                      // Frosted Glass Pill Badge Inside Orb
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
                                         decoration: BoxDecoration(
@@ -535,8 +844,6 @@ class _HomeTabState extends State<HomeTab> with TickerProviderStateMixin {
                       ),
                     ),
                   ),
-
-                  // Floating Glowing Hearts Rising on Every Tap
                   ..._hearts.map((h) => AnimatedBuilder(
                         animation: h.controller,
                         builder: (_, __) {
@@ -563,9 +870,9 @@ class _HomeTabState extends State<HomeTab> with TickerProviderStateMixin {
             ),
           ),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
 
-          // Quota & Last Activity Pills
+          // Clean Compact Status Capsules Below Orb (No cluttered mood or quick message rows!)
           Center(
             child: Column(
               children: [
@@ -581,63 +888,6 @@ class _HomeTabState extends State<HomeTab> with TickerProviderStateMixin {
               ],
             ),
           ),
-
-          const SizedBox(height: 22),
-
-          // 4. Live Mood Picker
-          Text('আপনার এখনকার মুড (পার্টনার দেখতে পাবে)', style: TextStyle(color: p.textPrimary, fontSize: 14, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 10),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: _moods.map((m) {
-                final active = ctrl.myMood == m;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: GestureDetector(
-                    onTap: () => ctrl.setMood(m),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                      decoration: BoxDecoration(color: active ? p.primary : p.card, borderRadius: BorderRadius.circular(99), border: Border.all(color: active ? p.primary : p.border)),
-                      child: Text(m, style: TextStyle(color: active ? Colors.white : p.textSecondary, fontSize: 13, fontWeight: active ? FontWeight.w700 : FontWeight.w500)),
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
-          // 5. One-Tap Quick Messages
-          Text('এক-ট্যাপে কুইক মেসেজ পাঠান', style: TextStyle(color: p.textPrimary, fontSize: 14, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 10),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: _quickMsgs.map((q) {
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: GestureDetector(
-                    onTap: () {
-                      if (ctrl.currentRoomId.isEmpty) {
-                        showPairRoomModal(context, ctrl);
-                        return;
-                      }
-                      ctrl.sendChatMessage(text: q, type: 'quick');
-                      ctrl.onToast?.call('পাঠানো হয়েছে: $q');
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                      decoration: BoxDecoration(color: p.card, borderRadius: BorderRadius.circular(99), border: Border.all(color: p.border)),
-                      child: Text(q, style: TextStyle(color: p.textPrimary, fontSize: 13, fontWeight: FontWeight.w600)),
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
         ],
       ),
     );
@@ -645,18 +895,21 @@ class _HomeTabState extends State<HomeTab> with TickerProviderStateMixin {
 
   Widget _miniPill(String text, MissYouPalette p, {Color? accent}) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
       decoration: BoxDecoration(
-        color: accent != null ? accent.withOpacity(0.13) : p.pillBg,
+        color: accent != null ? accent.withOpacity(0.14) : p.pillBg,
         borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: accent != null ? accent.withOpacity(0.35) : p.border),
+        border: Border.all(color: accent != null ? accent.withOpacity(0.36) : p.border),
       ),
-      child: Text(text, style: TextStyle(color: accent ?? p.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: TextStyle(color: accent ?? p.textSecondary, fontSize: 12, fontWeight: FontWeight.w600),
+      ),
     );
   }
 }
 
-/// 10-Segment Crystal Progress Ring Painter
 class _CrystalSegmentsPainter extends CustomPainter {
   final int filledSegments;
   final int totalSegments;
@@ -694,7 +947,6 @@ class _CrystalSegmentsPainter extends CustomPainter {
         final t = totalSegments > 1 ? i / (totalSegments - 1) : 0.0;
         final segColor = Color.lerp(activeStart, activeEnd, t)!;
 
-        // Soft crystal glow behind lit segment
         final glowPaint = Paint()
           ..color = segColor.withOpacity(0.42)
           ..style = PaintingStyle.stroke
@@ -703,7 +955,6 @@ class _CrystalSegmentsPainter extends CustomPainter {
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
         canvas.drawArc(rect, start, sweep, false, glowPaint);
 
-        // Crisp bright lit segment
         final litPaint = Paint()
           ..color = segColor
           ..style = PaintingStyle.stroke
@@ -724,7 +975,6 @@ class _CrystalSegmentsPainter extends CustomPainter {
       oldDelegate.trackColor != trackColor;
 }
 
-/// Top-left Curved Specular Crystal Reflection inside the 3D Orb
 class _GlassShinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {

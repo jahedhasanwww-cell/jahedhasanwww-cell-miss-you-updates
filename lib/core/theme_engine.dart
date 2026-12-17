@@ -8,6 +8,7 @@ class MissYouPalette {
   final bool isLight;
 
   final Color bgTop;
+  final Color bgMid;
   final Color bgBottom;
   final Color bgAuraTop;
   final Color bgAuraBottom;
@@ -37,7 +38,7 @@ class MissYouPalette {
   final Color navBarBg;
   final double cardRadius;
 
-  // 3D Jewel-Glass Orb & 10-Segment Crystal Ring Colors
+  // 3D Jewel-Glass Orb & 10-Segment Crystal Ring Colors (Preserved 100%!)
   final Color orbCenter;
   final Color orbMid;
   final Color orbEdge;
@@ -54,6 +55,7 @@ class MissYouPalette {
     required this.modeTag,
     required this.isLight,
     required this.bgTop,
+    required this.bgMid,
     required this.bgBottom,
     required this.bgAuraTop,
     required this.bgAuraBottom,
@@ -90,25 +92,26 @@ class MissYouPalette {
 
 class ThemeEngine {
   static const List<MissYouPalette> themes = [
-    // Theme 0: Aurora Glass (Deep Cosmic Navy + Logo #7 Pink-Purple-Blue Glow)
+    // Theme 0: Aurora Glass — Rich Indigo-Violet-Cosmic Gradient (Not Plain Black!)
     MissYouPalette(
       id: 0,
       name: 'অরোরা গ্লাস',
-      subtitle: 'ডিপ কসমিক নেভি ও ৭ নম্বর লোগোর পিংক-পার্পল-ব্লু আভা',
-      modeTag: 'ডার্ক গ্লাস',
+      subtitle: 'রঙিন কসমিক বেগুনি-নীল ব্যাকগ্রাউন্ড ও অরোরা গ্লো',
+      modeTag: 'রঙিন গ্লাস',
       isLight: false,
-      bgTop: Color(0xFF090D1A),
-      bgBottom: Color(0xFF10162B),
+      bgTop: Color(0xFF17133B),
+      bgMid: Color(0xFF23164B),
+      bgBottom: Color(0xFF121C42),
       bgAuraTop: Color(0xFFEC4899),
-      bgAuraBottom: Color(0xFF6366F1),
-      chatBg: Color(0xFF080B16),
-      card: Color(0xFF131A2E),
-      cardElevated: Color(0xFF1B233D),
-      border: Color(0xFF2B3558),
-      pillBg: Color(0x14FFFFFF),
-      textPrimary: Color(0xFFF5F7FF),
-      textSecondary: Color(0xFFB3BDD9),
-      textMuted: Color(0xFF7B87A8),
+      bgAuraBottom: Color(0xFF38BDF8),
+      chatBg: Color(0xFF131130),
+      card: Color(0xFF1D1B42),
+      cardElevated: Color(0xFF262354),
+      border: Color(0xFF3A3570),
+      pillBg: Color(0x1EFFFFFF),
+      textPrimary: Color(0xFFF6F7FF),
+      textSecondary: Color(0xFFC2C9E6),
+      textMuted: Color(0xFF8B95BA),
       primary: Color(0xFFEC4899),
       secondary: Color(0xFF8B5CF6),
       primaryHex: '#EC4899',
@@ -118,8 +121,8 @@ class ThemeEngine {
       danger: Color(0xFFFB7185),
       myBubbleStart: Color(0xFFD9468F),
       myBubbleEnd: Color(0xFF7C3AED),
-      partnerBubble: Color(0xFF1A223A),
-      navBarBg: Color(0xF212182C),
+      partnerBubble: Color(0xFF24214F),
+      navBarBg: Color(0xEB1A173B),
       cardRadius: 22,
       orbCenter: Color(0xFFF9A8D4),
       orbMid: Color(0xFFEC4899),
@@ -127,70 +130,72 @@ class ThemeEngine {
       orbGlow: Color(0xFFEC4899),
       ringActiveStart: Color(0xFFF472B6),
       ringActiveEnd: Color(0xFF38BDF8),
-      ringTrack: Color(0x28FFFFFF),
+      ringTrack: Color(0x2EFFFFFF),
       previewDots: [Color(0xFFEC4899), Color(0xFF8B5CF6), Color(0xFF38BDF8)],
     ),
 
-    // Theme 1: Velvet Rose Gold (Charcoal Obsidian + Luxury Rose Gold & Champagne)
+    // Theme 1: Velvet Rose Gold — Rich Warm Wine-Plum-Burgundy Gradient (Not Plain Black!)
     MissYouPalette(
       id: 1,
       name: 'ভেলভেট রোজ গোল্ড',
-      subtitle: 'গাঢ় অবসিডিয়ান চারকোল ও লাক্সারি রোজ গোল্ড ফিনিশ',
-      modeTag: 'লাক্সারি ডার্ক',
+      subtitle: 'ওয়ার্ম ওয়াইন-প্লাম ব্যাকগ্রাউন্ড ও লাক্সারি রোজ গোল্ড আভা',
+      modeTag: 'রোজ লাক্সারি',
       isLight: false,
-      bgTop: Color(0xFF0E0C10),
-      bgBottom: Color(0xFF18131B),
+      bgTop: Color(0xFF2A1620),
+      bgMid: Color(0xFF351B27),
+      bgBottom: Color(0xFF1F131B),
       bgAuraTop: Color(0xFFD89A8A),
-      bgAuraBottom: Color(0xFFB87B6C),
-      chatBg: Color(0xFF0C0A0E),
-      card: Color(0xFF19151D),
-      cardElevated: Color(0xFF231D28),
-      border: Color(0xFF3B2E36),
-      pillBg: Color(0x14F5D5C6),
-      textPrimary: Color(0xFFFAF5F2),
-      textSecondary: Color(0xFFCBB9B3),
-      textMuted: Color(0xFF8F7D78),
+      bgAuraBottom: Color(0xFFE8C3A8),
+      chatBg: Color(0xFF22121A),
+      card: Color(0xFF311B25),
+      cardElevated: Color(0xFF3D222E),
+      border: Color(0xFF593845),
+      pillBg: Color(0x1EF5D5C6),
+      textPrimary: Color(0xFFFCF6F3),
+      textSecondary: Color(0xFFDCC4BC),
+      textMuted: Color(0xFFA78A84),
       primary: Color(0xFFD89A8A),
       secondary: Color(0xFFE8C3A8),
       primaryHex: '#D89A8A',
       winMe: Color(0xFF56C596),
-      winPartner: Color(0xFFE39B8F),
-      winTie: Color(0xFFE5BD77),
-      danger: Color(0xFFE6787E),
+      winPartner: Color(0xFFE8A295),
+      winTie: Color(0xFFEAC27B),
+      danger: Color(0xFFEA7D84),
       myBubbleStart: Color(0xFFB86D63),
       myBubbleEnd: Color(0xFF8F4E56),
-      partnerBubble: Color(0xFF221C26),
-      navBarBg: Color(0xF217121B),
-      cardRadius: 20,
+      partnerBubble: Color(0xFF3B222D),
+      navBarBg: Color(0xEB2B1721),
+      cardRadius: 22,
       orbCenter: Color(0xFFF5D8C6),
       orbMid: Color(0xFFD58C7D),
       orbEdge: Color(0xFF7D3E48),
       orbGlow: Color(0xFFD89A8A),
       ringActiveStart: Color(0xFFF1C7AE),
       ringActiveEnd: Color(0xFFD48176),
-      ringTrack: Color(0x28F5D8C6),
+      ringTrack: Color(0x2EF5D8C6),
       previewDots: [Color(0xFFD89A8A), Color(0xFFE8C3A8), Color(0xFF8F4E56)],
     ),
 
-    // Theme 2: Pearl Blossom (Soft Ivory Pearl + Deep Berry Rose — Premium Light)
+    // Theme 2: Pearl Blossom — Soft Blush-Rose & Lavender Pearl Luminous Background
     MissYouPalette(
       id: 2,
       name: 'পার্ল ব্লসম',
-      subtitle: 'নরম আইভরি-পার্ল সাদা ও ডিপ বেরি-রোজ ডে-লাইট থিম',
+      subtitle: 'নরম গোলাপি-ল্যাভেন্ডার পার্ল ব্যাকগ্রাউন্ড ও ডিপ বেরি-রোজ',
       modeTag: 'প্রিমিয়াম লাইট',
       isLight: true,
-      bgTop: Color(0xFFF9F7FB),
-      bgBottom: Color(0xFFF0EAF5),
+      bgTop: Color(0xFFFFF1F6),
+      bgMid: Color(0xFFF6EAFA),
+      bgBottom: Color(0xFFFCECF3),
       bgAuraTop: Color(0xFFE879A6),
       bgAuraBottom: Color(0xFFA78BFA),
-      chatBg: Color(0xFFF4EFF8),
+      chatBg: Color(0xFFFBF0F6),
       card: Color(0xFFFFFFFF),
-      cardElevated: Color(0xFFFCF9FE),
-      border: Color(0xFFE6DDEB),
-      pillBg: Color(0xFFF2ECF7),
-      textPrimary: Color(0xFF1A1526),
-      textSecondary: Color(0xFF5A516B),
-      textMuted: Color(0xFF8A809C),
+      cardElevated: Color(0xFFFFF8FB),
+      border: Color(0xFFEAD4E4),
+      pillBg: Color(0xFFF7E9F3),
+      textPrimary: Color(0xFF1D1528),
+      textSecondary: Color(0xFF5D506E),
+      textMuted: Color(0xFF8E7FA1),
       primary: Color(0xFFB83B6A),
       secondary: Color(0xFFE06D92),
       primaryHex: '#B83B6A',
@@ -209,8 +214,8 @@ class ThemeEngine {
       orbGlow: Color(0xFFD14479),
       ringActiveStart: Color(0xFFE86091),
       ringActiveEnd: Color(0xFF9F2F68),
-      ringTrack: Color(0x26881D4F),
-      previewDots: [Color(0xFFB83B6A), Color(0xFFE06D92), Color(0xFFF9F7FB)],
+      ringTrack: Color(0x28881D4F),
+      previewDots: [Color(0xFFB83B6A), Color(0xFFE06D92), Color(0xFFF6EAFA)],
     ),
   ];
 
